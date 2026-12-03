@@ -192,6 +192,18 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
     </div>
     <p class="muted">איך לרשום סימול: מניות וקרנות סל בארה"ב – <b dir="ltr">AAPL</b>, <b dir="ltr">VOO</b>. בורסת ת"א – הסימול עם <b dir="ltr">.TA</b>, למשל <b dir="ltr">TEVA.TA</b> או מספר נייר <b dir="ltr">1159250.TA</b> (אגורות מומרות לשקלים אוטומטית). קריפטו – <b>BTC</b>, <b>ETH</b>, <b>SOL</b>.<br>מקורות: שער דולר – Frankfurter (הבנק המרכזי האירופי), קריפטו – CoinGecko, מניות – Yahoo Finance (דרך השרת של האפליקציה) או Finnhub. נשלח רק הסימול, לא הכמויות או הסכומים.</p>
   </div>
+  <div class="card" id="cryptoCard" style="margin-bottom:14px">
+    <div class="row-h"><h2>קריפטו</h2><span class="muted" id="cryptoSum"></span></div>
+    <p class="muted">בחר מטבע והזן כמה יש לך ממנו – המחיר והשווי בשקלים יתעדכנו לבד.</p>
+    <div class="set" style="margin-top:8px;align-items:end">
+      <label class="f">מטבע<select id="cCoin"></select></label>
+      <label class="f" id="cOtherL" hidden>סימול המטבע<input id="cOther" dir="ltr" placeholder="למשל PEPE"></label>
+      <label class="f">כמה יש לי<input type="number" id="cQty" step="any" min="0" placeholder="למשל 0.25"></label>
+      <label class="f">מחיר קנייה ממוצע ($, רשות)<input type="number" id="cCost" step="any" min="0"></label>
+      <button class="pri" id="cAdd" style="min-height:44px">הוסף לתיק</button>
+    </div>
+    <div class="bars" id="cryptoBars" style="margin-top:14px"></div>
+  </div>
   <div class="list inv" id="l-inv"></div>
   <div class="card" style="margin-top:20px"><h2>פיזור התיק</h2><div class="bars" id="invBars"></div></div>
 </section>
@@ -387,6 +399,10 @@ function derived(){
   /* investments */
   let tv=0,tc=0;for(const i of S.inv){const v=invVal(i),c=invCost(i),pl=v-c;tv+=v;tc+=c;setC(i.id,ILS(v));setC(i.id+'p',ILS(pl)+(c?' ('+pct(pl/c*100)+')':''),pl<0);const ue=document.querySelector(`[data-c="${CSS.escape(i.id+'u')}"]`);if(ue){ue.textContent=i.err?'נכשל – '+i.err:i.upd?i.src+' · '+tm(i.upd):(i.auto!==false&&i.sym?'ממתין לעדכון':'ידני');ue.classList.toggle('err',!!i.err)}}
   const tp=tv-tc;
+  const cr=S.inv.filter(i=>i.kind==='קריפטו'),ct=cr.reduce((a,i)=>a+invVal(i),0);
+  $('#cryptoSum').textContent=cr.length?'סה"כ קריפטו: '+ILS(ct):'';
+  bars($('#cryptoBars'),cr.map(i=>({l:(i.name||i.sym)+' · '+num(i.qty).toLocaleString('he-IL',{maximumFractionDigits:8})+' '+String(i.sym||'').toUpperCase(),v:invVal(i),p:ct?invVal(i)/ct*100:0})).sort((a,b)=>b.v-a.v));
+  if(!cr.length)$('#cryptoBars').innerHTML='';
   kpis($('#invKpis'),[['שווי התיק',ILS(tv),S.inv.length+' אחזקות'],['עלות',ILS(tc)],['רווח / הפסד',ILS(tp),tc?pct(tp/tc*100):'',tp<0],['שער דולר',num(st.usd).toFixed(3)+' ₪',st.usdUpd?'עודכן '+tm(st.usdUpd)+' · '+(st.usdSrc||''):'ידני – ניתן לעדכן בסקירה']]);
   bars($('#invBars'),S.inv.map(i=>({l:(i.name||i.sym||'ללא שם')+(i.sym?' · '+i.sym:''),v:invVal(i),p:tv?invVal(i)/tv*100:0})).sort((a,b)=>b.v-a.v));
 }
@@ -450,7 +466,7 @@ async function fxRate(){
 }
 async function quote(i){
   const sym=String(i.sym||'').trim();
-  if(i.kind==='קריפטו'){const id=CG[sym.toUpperCase()]||sym.toLowerCase();const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(id)+'&vs_currencies=usd');if(j[id]?.usd==null)throw new Error('סימול לא מוכר');return{p:j[id].usd,cur:'$',src:'CoinGecko'}}
+  if(i.kind==='קריפטו'){let id=CG[sym.toUpperCase()];if(!id){try{const q=await getJSON('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(sym));id=(q.coins||[]).find(c=>String(c.symbol).toUpperCase()===sym.toUpperCase())?.id}catch(e){}id=id||sym.toLowerCase()}const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(id)+'&vs_currencies=usd');if(j[id]?.usd==null)throw new Error('סימול לא מוכר');return{p:j[id].usd,cur:'$',src:'CoinGecko'}}
   const key=S.settings.finnhubKey;
   if(key&&!sym.includes('.')){try{const j=await getJSON('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(sym.toUpperCase())+'&token='+encodeURIComponent(key));if(j.c)return{p:j.c,cur:'$',src:'Finnhub'}}catch(e){}}
   let j;
@@ -511,6 +527,20 @@ $('#gSkip').onclick=()=>{try{sessionStorage.setItem('fin-skip','1')}catch(e){}ga
 gateUI();
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('visibilitychange',()=>{if(!document.hidden&&kicked&&!busy)refreshLive()});
+
+/* ---------- crypto quick add ---------- */
+const COINS=[['BTC','ביטקוין'],['ETH','את\'ריום'],['SOL','סולאנה'],['XRP','ריפל'],['BNB','בייננס'],['ADA','קרדנו'],['DOGE','דוג\'קוין'],['TON','טון'],['TRX','טרון'],['AVAX','אבלנץ\''],['DOT','פולקדוט'],['LINK','צ\'יינלינק'],['LTC','לייטקוין'],['MATIC','פוליגון'],['USDT','טת\'ר (USDT)'],['USDC','USDC']];
+$('#cCoin').innerHTML=COINS.map(([k,n])=>`<option value="${k}">${n} · ${k}</option>`).join('')+'<option value="__">מטבע אחר…</option>';
+$('#cCoin').onchange=()=>{$('#cOtherL').hidden=$('#cCoin').value!=='__'};
+$('#cAdd').onclick=()=>{
+  const v=$('#cCoin').value,sym=(v==='__'?$('#cOther').value:v).trim().toUpperCase(),qty=num($('#cQty').value);
+  if(!sym){toast('בחר מטבע');return}if(!qty){toast('הזן כמה יש לך');$('#cQty').focus();return}
+  const ex=S.inv.find(i=>i.kind==='קריפטו'&&String(i.sym).toUpperCase()===sym);
+  if(ex){ex.qty=num(ex.qty)+qty;if($('#cCost').value)ex.cost=num($('#cCost').value);toast('עודכנה הכמות של '+sym)}
+  else{const nm=(COINS.find(c=>c[0]===sym)||[0,sym])[1];S.inv.push({id:uid(),name:nm,sym,kind:'קריפטו',qty,cost:$('#cCost').value?num($('#cCost').value):'',price:'',cur:'$',auto:true});toast('נוסף לתיק: '+nm)}
+  $('#cQty').value='';$('#cCost').value='';$('#cOther').value='';
+  list('inv');derived();markDirty();refreshLive();
+};
 function route(){const t=(location.hash||'#overview').slice(1),ok=['overview','bills','plan','assets','invest'].includes(t)?t:'overview';document.querySelectorAll('.tabp').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===ok));if(ok==='overview'&&lastP)requestAnimationFrame(()=>chart(lastP))}
 addEventListener('hashchange',route);
 all();route();
