@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>ניהול פיננסי אישי</title>
+<meta name="theme-color" content="#0a2540">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="כסף">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;600;800&display=swap">
+<style>
+/* VOICE: a calm, exact money tool – the answer first: how much to keep, how much is free.
+   IDEA: a bank's cash-flow plate – one shared time axis from today to the horizon.
+   PICTURE: the projected balance line across coming days, every charge a tick on the axis.
+   COLOUR and TYPE: deep sea ground, sky line, white figures, signal pink for shortfalls; Heebo 300 large + Heebo.
+   LAYOUT: figures strip on top, the projection plate, then upcoming charges; tabs for each ledger. */
+:root{color-scheme:dark;--bg:#0a2540;--s1:#0f3057;--s2:#14396a;--ln:#24507f;--ink:#fff;--mut:#a9c3dd;--sky:#8fd3ff;--pink:#ff5c8a}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{padding-bottom:0;padding-top:max(clamp(20px,3vw,40px),env(safe-area-inset-top))}
+.ios{display:none;background:var(--s2);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px}.ios.on{display:block}
+h1{font-weight:300;font-size:clamp(30px,4.5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
+h2{font-weight:600;font-size:22px;margin:0 0 12px}
+.sub{color:var(--mut);margin:0}
+nav{display:flex;gap:4px;flex-wrap:wrap;margin-top:20px;border-bottom:1px solid var(--ln)}
+nav a{color:var(--mut);text-decoration:none;padding:12px 16px;min-height:44px;font-weight:600;border-bottom:3px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--sky)}
+nav a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--sky);outline-offset:2px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--ln);border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.kpi{background:var(--s1);padding:16px 18px}
+.kpi .l{color:var(--mut);font-size:14px}
+.kpi .v{font-size:clamp(24px,3vw,34px);font-weight:300;white-space:nowrap;direction:ltr;text-align:right}
+.kpi .n{font-size:13px;color:var(--mut)}
+.neg{color:var(--pink)!important}.pos{color:var(--sky)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:20px;margin-top:20px}
+.card{background:var(--s1);border:1px solid var(--ln);border-radius:14px;padding:18px}
+.fig{position:relative;min-height:320px;direction:ltr}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.row-h{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.row-h h2{margin:0}
+.up{list-style:none;margin:0;padding:0;max-height:360px;overflow:auto}
+.up li{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:10px;padding:9px 0;border-bottom:1px solid var(--ln);align-items:center}
+.up .d{font-size:22px;font-weight:300;line-height:1;text-align:center}.up .d small{display:block;font-size:12px;color:var(--mut)}
+.amt{white-space:nowrap;direction:ltr;font-variant-numeric:tabular-nums}
+.muted{color:var(--mut);font-size:14px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:20px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut)}
+input,select{font:inherit;font-size:16px;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:8px 10px;min-height:44px;width:100%}
+input[type=number]{direction:ltr;text-align:right}
+input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--sky)}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--ln);background:var(--s2);color:var(--ink);cursor:pointer}
+button.pri{background:var(--sky);color:#0a2540;border-color:var(--sky)}
+button.x{background:none;border:none;color:var(--mut);font-size:22px;padding:4px 10px}
+button.x:hover{color:var(--pink)}
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:grid;gap:10px;align-items:end;background:var(--s1);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.calc{min-height:44px;display:flex;flex-direction:column;justify-content:center;font-size:13px;color:var(--mut)}
+.calc b{font-size:17px;color:var(--ink);font-weight:600;direction:ltr;text-align:right;white-space:nowrap}
+.bills .item{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr) minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1.1fr) 44px}
+.goals .item{grid-template-columns:minmax(0,2fr) minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,1.1fr) minmax(0,1.2fr) minmax(0,1.4fr) 44px}
+.assets .item{grid-template-columns:minmax(0,2fr) minmax(0,1.4fr) minmax(0,1.2fr) 44px}
+.inv .item{grid-template-columns:repeat(6,minmax(0,1fr))}.inv .item>button.x{justify-self:start}.calc b.err{color:var(--pink);font-size:13px;white-space:normal}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar .t{display:flex;justify-content:space-between;gap:8px;font-size:14px}
+.bar .tr{height:10px;background:var(--bg);border-radius:5px;overflow:hidden;margin-top:4px}
+.bar .tr i{display:block;height:100%;background:var(--sky);border-radius:5px}
+.bar.neg .tr i{background:var(--pink)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:right}
+th{color:var(--mut);font-weight:400;font-size:13px}
+td.n{direction:ltr;text-align:left;white-space:nowrap}
+.tabp{display:none}.tabp.on{display:block}
+.toast{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
+.toast.on{display:flex}.toast button{background:var(--bg);color:var(--ink);min-height:36px}
+.save{font-size:13px;color:var(--mut)}
+.alert{background:color-mix(in srgb,var(--pink) 18%,var(--s1));border:1px solid var(--pink);border-radius:12px;padding:12px 16px;margin-top:16px}
+details{margin-top:24px}summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg);color:var(--ink);border:1px solid var(--ln);border-radius:8px;padding:8px;direction:ltr}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.lbl-m{display:none}
+@media(prefers-reduced-motion:no-preference){.fig path.ln{stroke-dasharray:4000;stroke-dashoffset:4000;animation:dr 1.2s ease-out forwards}@keyframes dr{to{stroke-dashoffset:0}}}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .bills .item,.goals .item,.inv .item{grid-template-columns:repeat(2,minmax(0,1fr))}.assets .item{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ .item>:first-child{grid-column:1/-1}.item>button.x{grid-column:1/-1;justify-self:start}}
+@media(max-width:600px){table{font-size:13px}.fig{min-height:260px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="row-h"><div><h1 id="headline">ניהול פיננסי אישי</h1><p class="sub" id="subline">חיובים קבועים, תכנון, נכסים והשקעות – במקום אחד</p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="pri" id="dlBtn" hidden>הורד את האפליקציה לטלפון</button><button class="pri" id="instBtn" hidden>התקן את האפליקציה</button><span class="save" id="save"></span></div></div>
+  <div class="ios" id="iosTip">להתקנה באייפון: לחץ על כפתור השיתוף <b>⬆︎</b> בספארי ← <b>"הוסף למסך הבית"</b>. <button class="x" id="iosX" aria-label="סגור" style="min-height:32px;font-size:18px">×</button></div>
+  <nav id="nav">
+    <a href="#overview" data-t="overview">סקירה</a>
+    <a href="#bills" data-t="bills">חיובים קבועים</a>
+    <a href="#plan" data-t="plan">תכנון כלכלי</a>
+    <a href="#assets" data-t="assets">נכסים ושווי</a>
+    <a href="#invest" data-t="invest">השקעות</a>
+  </nav>
+</div></header>
+
+<main class="band"><div class="wrap">
+<p class="muted" id="sampleNote" hidden>מוצגים נתוני דוגמה – ערוך אותם או לחץ "התחל מאפס" בתחתית הדף.</p>
+
+<section class="tabp" id="p-overview">
+  <div class="kpis">
+    <div class="kpi"><div class="l">יתרה בעו"ש היום</div><div class="v" id="k-bal"></div><div class="n">מעודכן ידנית למטה</div></div>
+    <div class="kpi"><div class="l">להשאיר עד המשכורת הבאה</div><div class="v" id="k-keep"></div><div class="n" id="k-keep-n"></div></div>
+    <div class="kpi"><div class="l">פנוי לשימוש</div><div class="v" id="k-free"></div><div class="n">יתרה פחות הסכום שצריך להשאיר</div></div>
+    <div class="kpi"><div class="l">שווי נקי כולל</div><div class="v" id="k-nw"></div><div class="n">נכסים + השקעות − התחייבויות</div></div>
+  </div>
+  <div id="alertBox"></div>
+  <div class="grid2">
+    <div class="card">
+      <div class="row-h"><h2>תחזית יתרה בעו"ש</h2>
+        <label class="f" style="flex-direction:row;align-items:center;gap:8px">טווח
+          <select id="horizon" style="width:auto"><option value="30">30 יום</option><option value="60">60 יום</option><option value="90">90 יום</option><option value="180">חצי שנה</option><option value="365">שנה</option></select></label></div>
+      <div class="fig" id="fig"><svg id="chart" role="img" aria-label="תחזית יתרה"></svg></div>
+      <p class="muted" id="chartNote"></p>
+    </div>
+    <div class="card"><div class="row-h"><h2>חיובים קרובים</h2><span class="muted" id="upSum"></span></div><ul class="up" id="upList"></ul></div>
+  </div>
+  <div class="card" style="margin-top:20px"><h2>נתוני תזרים</h2>
+    <div class="set">
+      <label class="f">יתרה נוכחית בעו"ש (₪)<input type="number" id="s-balance" step="any"></label>
+      <label class="f">משכורת / הכנסה חודשית נטו (₪)<input type="number" id="s-income" step="any"></label>
+      <label class="f">יום בחודש שבו נכנסת<input type="number" id="s-incomeDay" min="1" max="31"></label>
+      <label class="f">כרית ביטחון שתמיד נשארת (₪)<input type="number" id="s-buffer" step="any"></label>
+      <label class="f">שער דולר (₪ ל-$1)<input type="number" id="s-usd" step="any"></label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;align-self:end;min-height:44px"><input type="checkbox" id="s-goalsInProj"> כלול הפרשות לחיסכון בתחזית</label>
+    </div>
+  </div>
+</section>
+
+<section class="tabp" id="p-bills">
+  <div class="row-h"><h2>חיובים קבועים ועתידיים</h2><button class="pri" data-add="bills">+ הוסף חיוב</button></div>
+  <p class="muted">הוראות קבע, כרטיסי אשראי, מנויים, ביטוחים, ארנונה, הלוואות. "תאריך חיוב הבא" קובע מתי ייגבה ומשם הוא חוזר לפי התדירות.</p>
+  <div class="list bills" id="l-bills"></div>
+  <div class="card" style="margin-top:16px"><div class="set" style="margin:0" id="billsSum"></div></div>
+</section>
+
+<section class="tabp" id="p-plan">
+  <div class="kpis" id="planKpis"></div>
+  <div class="card" style="margin-top:20px"><h2>כמה להשאיר בחשבון לפי טווח</h2>
+    <p class="muted">סך החיובים הצפויים בטווח + כרית הביטחון – בלי להניח שתיכנס הכנסה.</p>
+    <table><thead><tr><th>טווח</th><th>חיובים</th><th>מספר חיובים</th><th>להשאיר</th><th>מצב מול היתרה</th></tr></thead><tbody id="keepTbl"></tbody></table>
+  </div>
+  <div class="card" style="margin-top:20px"><h2>תזרים ל-6 החודשים הבאים</h2>
+    <table><thead><tr><th>חודש</th><th>הכנסה</th><th>חיובים</th><th>הפרשה ליעדים</th><th>נשאר</th></tr></thead><tbody id="monthTbl"></tbody></table>
+  </div>
+  <div class="row-h" style="margin-top:28px"><h2>הוצאות עתידיות ויעדי חיסכון</h2><button class="pri" data-add="goals">+ הוסף יעד</button></div>
+  <p class="muted">חופשה, רכב, שיפוץ, אירוע – כמה צריך להפריש בכל חודש כדי להגיע לסכום בזמן.</p>
+  <div class="list goals" id="l-goals"></div>
+</section>
+
+<section class="tabp" id="p-assets">
+  <div class="kpis" id="assetKpis"></div>
+  <div class="grid2">
+    <div><div class="row-h"><h2>נכסים והתחייבויות</h2><button class="pri" data-add="assets">+ הוסף</button></div>
+      <p class="muted">היתרה בעו"ש נלקחת מהסקירה וההשקעות מלשונית ההשקעות – אין צורך להוסיף אותן כאן.</p>
+      <div class="list assets" id="l-assets"></div></div>
+    <div class="card"><h2>הרכב השווי</h2><div class="bars" id="assetBars"></div></div>
+  </div>
+</section>
+
+<section class="tabp" id="p-invest">
+  <div class="kpis" id="invKpis"></div>
+  <div class="row-h" style="margin-top:24px"><h2>תיק ההשקעות</h2><button class="pri" data-add="inv">+ הוסף השקעה</button></div>
+  <div class="card" style="margin-bottom:14px">
+    <div class="row-h"><h2>מחירים ושער דולר בזמן אמת</h2><button class="pri" id="liveBtn">עדכן עכשיו</button></div>
+    <p class="muted" id="liveStatus" aria-live="polite">המחירים מתעדכנים בכל פתיחה ובכל 15 דקות.</p>
+    <div class="set" style="margin-top:8px">
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="s-autoUsd"> שער דולר אוטומטי</label>
+      <label class="f" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="s-useProxy"> שרת תיווך חיצוני כגיבוי</label>
+      <label class="f">מפתח Finnhub (רשות, למניות ארה"ב)<input type="password" id="s-finnhubKey" autocomplete="off" placeholder="לא חובה"></label>
+    </div>
+    <p class="muted">איך לרשום סימול: מניות וקרנות סל בארה"ב – <b dir="ltr">AAPL</b>, <b dir="ltr">VOO</b>. בורסת ת"א – הסימול עם <b dir="ltr">.TA</b>, למשל <b dir="ltr">TEVA.TA</b> או מספר נייר <b dir="ltr">1159250.TA</b> (אגורות מומרות לשקלים אוטומטית). קריפטו – <b>BTC</b>, <b>ETH</b>, <b>SOL</b>.<br>מקורות: שער דולר – Frankfurter (הבנק המרכזי האירופי), קריפטו – CoinGecko, מניות – Yahoo Finance (דרך השרת של האפליקציה) או Finnhub. נשלח רק הסימול, לא הכמויות או הסכומים.</p>
+  </div>
+  <div class="list inv" id="l-inv"></div>
+  <div class="card" style="margin-top:20px"><h2>פיזור התיק</h2><div class="bars" id="invBars"></div></div>
+</section>
+
+<details><summary>גיבוי, שחזור ואיפוס</summary>
+  <div class="btns"><button id="copyBtn">העתק גיבוי (JSON)</button><button id="sampleBtn">טען נתוני דוגמה</button><button id="resetBtn">התחל מאפס</button></div>
+  <p class="muted">לשחזור: הדבק גיבוי כאן ולחץ "שחזר".</p>
+  <textarea id="impTxt" aria-label="גיבוי לשחזור"></textarea>
+  <div class="btns"><button id="impBtn">שחזר</button></div>
+</details>
+</div></main>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>בטל</button></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num=v=>{const n=parseFloat(v);return isFinite(n)?n:0};
+const ILS=n=>(n<0?'−':'')+'₪'+Math.round(Math.abs(n)).toLocaleString('he-IL');
+const pct=n=>(n>0?'+':n<0?'−':'')+Math.abs(n).toFixed(1)+'%';
+const uid=()=>Math.random().toString(36).slice(2,10);
+const pd=s=>{if(!s)return null;const[y,m,d]=s.split('-').map(Number);return y?new Date(y,m-1,d):null};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const today=(()=>{const n=new Date();return new Date(n.getFullYear(),n.getMonth(),n.getDate())})();
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const mlen=(y,m)=>new Date(y,m+1,0).getDate();
+const addM=(d,n,day)=>{const y=d.getFullYear(),m=d.getMonth()+n;const t=new Date(y,m,1);return new Date(t.getFullYear(),t.getMonth(),Math.min(day??d.getDate(),mlen(t.getFullYear(),t.getMonth())))};
+const fd=d=>d.toLocaleDateString('he-IL',{day:'numeric',month:'short'});
+const MON=['ינו','פבר','מרץ','אפר','מאי','יוני','יולי','אוג','ספט','אוק','נוב','דצמ'];
+const FREQ=[[1,'חודשי'],[2,'דו-חודשי'],[3,'רבעוני'],[6,'חצי-שנתי'],[12,'שנתי'],[0,'חד-פעמי']];
+const ATYPES=['חיסכון / פיקדון','פנסיה','קרן השתלמות','קופת גמל','נדל"ן','רכב','מזומן','אחר','הלוואה (התחייבות)','משכנתא (התחייבות)','חוב אחר (התחייבות)'];
+const IKINDS=['מניה','קרן סל / ETF','קרן נאמנות','אג"ח','קריפטו','אחר'];
+const tm=t=>{const d=new Date(t);return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
+const isLiab=t=>t.includes('התחייבות');
+
+function sample(){
+  const d=(n,day)=>iso(addM(today,n,day));
+  return {v:1,sample:true,settings:{balance:14200,income:17500,incomeDay:10,buffer:2000,usd:3.65,goalsInProj:true,autoUsd:true,useProxy:true,finnhubKey:''},
+  bills:[
+   {id:uid(),name:'משכנתא',amount:4200,freq:1,next:d(0,10)<iso(today)?d(1,10):d(0,10),cat:'דיור'},
+   {id:uid(),name:'כרטיס אשראי',amount:5800,freq:1,next:d(0,10)<iso(today)?d(1,10):d(0,10),cat:'אשראי'},
+   {id:uid(),name:'ארנונה',amount:780,freq:2,next:d(1,1),cat:'דיור'},
+   {id:uid(),name:'ביטוח רכב',amount:3400,freq:12,next:d(2,15),cat:'ביטוח'},
+   {id:uid(),name:'ועד בית',amount:250,freq:1,next:d(1,1),cat:'דיור'},
+   {id:uid(),name:'ביטוח בריאות',amount:180,freq:1,next:d(0,20)<iso(today)?d(1,20):d(0,20),cat:'ביטוח'},
+   {id:uid(),name:'חשמל',amount:620,freq:2,next:d(0,25)<iso(today)?d(1,25):d(0,25),cat:'חשבונות'},
+   {id:uid(),name:'סטרימינג ומנויים',amount:120,freq:1,next:d(0,15)<iso(today)?d(1,15):d(0,15),cat:'מנויים'}],
+  goals:[
+   {id:uid(),name:'חופשה בקיץ',amount:12000,date:d(7,1),saved:3000},
+   {id:uid(),name:'החלפת רכב',amount:40000,date:d(24,1),saved:8000},
+   {id:uid(),name:'טיפולי שיניים',amount:3500,date:d(3,1),saved:0}],
+  assets:[
+   {id:uid(),name:'פיקדון בבנק',type:'חיסכון / פיקדון',value:45000},
+   {id:uid(),name:'קרן השתלמות',type:'קרן השתלמות',value:118000},
+   {id:uid(),name:'פנסיה',type:'פנסיה',value:340000},
+   {id:uid(),name:'דירה',type:'נדל"ן',value:2100000},
+   {id:uid(),name:'רכב',type:'רכב',value:65000},
+   {id:uid(),name:'יתרת משכנתא',type:'משכנתא (התחייבות)',value:980000}],
+  inv:[
+   {id:uid(),name:'S&P 500',sym:'VOO',kind:'קרן סל / ETF',qty:22,cost:420,price:560,cur:'$'},
+   {id:uid(),name:'טבע',sym:'TEVA.TA',kind:'מניה',qty:80,cost:55,price:70,cur:'₪'},
+   {id:uid(),name:'אפל',sym:'AAPL',kind:'מניה',qty:15,cost:165,price:232,cur:'$'},
+   {id:uid(),name:'ביטקוין',sym:'BTC',kind:'קריפטו',qty:0.05,cost:42000,price:38000,cur:'$'}]};
+}
+const empty=()=>({v:1,settings:{balance:0,income:0,incomeDay:10,buffer:1000,usd:3.65,goalsInProj:true,autoUsd:true,useProxy:true,finnhubKey:''},bills:[],goals:[],assets:[],inv:[]});
+let S;
+try{S=JSON.parse(localStorage.getItem('fin-state')||'null')}catch(e){}
+if(!S||!S.settings)S=empty();
+const fixS=()=>{S.settings={autoUsd:true,useProxy:true,finnhubKey:'',...S.settings};S.inv.forEach(i=>{i.kind??=IKINDS[1];i.auto??=true})};fixS();
+
+/* ---------- calculations ---------- */
+function occ(b,from,to){
+  const base=pd(b.next);if(!base||!num(b.amount))return[];
+  const f=+b.freq,out=[];
+  if(!f)return base>=from&&base<=to?[base]:[];
+  for(let k=0;k<600;k++){const d=addM(base,k*f,base.getDate());if(d>to)break;if(d>=from)out.push(d)}
+  return out;
+}
+function charges(from,to){
+  const a=[];for(const b of S.bills)for(const d of occ(b,from,to))a.push({d,b,amt:num(b.amount)});
+  return a.sort((x,y)=>x.d-y.d);
+}
+const payday=d=>Math.min(num(S.settings.incomeDay)||1,mlen(d.getFullYear(),d.getMonth()));
+function nextIncome(){for(let i=1;i<40;i++){const d=addD(today,i);if(d.getDate()===payday(d))return d}return addD(today,30)}
+const goalMonthly=g=>{const t=pd(g.date);if(!t)return 0;const m=Math.max(1,(t.getFullYear()-today.getFullYear())*12+t.getMonth()-today.getMonth());return Math.max(0,num(g.amount)-num(g.saved))/m};
+const goalsTotal=()=>S.goals.reduce((s,g)=>s+goalMonthly(g),0);
+const billsMonthly=()=>S.bills.reduce((s,b)=>s+(+b.freq?num(b.amount)/+b.freq:0),0);
+const invVal=i=>num(i.qty)*num(i.price)*(i.cur==='$'?num(S.settings.usd):1);
+const invCost=i=>num(i.qty)*num(i.cost)*(i.cur==='$'?num(S.settings.usd):1);
+function netWorth(){
+  let a=num(S.settings.balance),l=0;
+  for(const x of S.assets)isLiab(x.type)?l+=num(x.value):a+=num(x.value);
+  const inv=S.inv.reduce((s,i)=>s+invVal(i),0);
+  return{a:a+inv,l,inv,nw:a+inv-l};
+}
+function project(days){
+  const st=S.settings,end=addD(today,days),ch=charges(today,end),pts=[];let bal=num(st.balance),ci=0,min={v:bal,d:today};
+  for(let i=0;i<=days;i++){
+    const d=addD(today,i);
+    if(i>0&&d.getDate()===payday(d)){bal+=num(st.income);if(st.goalsInProj)bal-=goalsTotal()}
+    while(ci<ch.length&&ch[ci].d<=d){bal-=ch[ci].amt;ci++}
+    pts.push({d,v:bal});if(bal<min.v)min={v:bal,d};
+  }
+  return{pts,min,ch};
+}
+
+/* ---------- render: overview ---------- */
+function setNum(el,v,neg){el.textContent=ILS(v);el.classList.toggle('neg',neg??v<0)}
+function overview(){
+  const st=S.settings,ni=nextIncome(),until=charges(today,ni);
+  const keep=until.reduce((s,c)=>s+c.amt,0)+num(st.buffer),free=num(st.balance)-keep,nw=netWorth();
+  setNum($('#k-bal'),num(st.balance));setNum($('#k-keep'),keep,false);setNum($('#k-free'),free);setNum($('#k-nw'),nw.nw);
+  $('#k-keep-n').textContent=until.length+' חיובים עד '+fd(ni)+' כולל, + כרית '+ILS(num(st.buffer));
+  $('#headline').textContent=!num(st.balance)&&!S.bills.length?'ברוך הבא – נתחיל מהיתרה שלך':free>=0?'פנויים לך '+ILS(free)+' עד המשכורת':'חסרים '+ILS(-free)+' עד המשכורת';
+  $('#subline').textContent=!num(st.balance)&&!S.bills.length?'הזן את היתרה והמשכורת למטה, ואז הוסף חיובים קבועים בלשונית "חיובים קבועים".':'צריך להשאיר '+ILS(keep)+' בחשבון לחיובים שיורדים עד '+fd(ni);
+  const h=+$('#horizon').value,P=project(h);
+  $('#alertBox').innerHTML=P.min.v<0?`<div class="alert">⚠ לפי התחזית היתרה תרד ל-<b class="amt">${ILS(P.min.v)}</b> ב-${fd(P.min.d)}. כדאי להעביר כסף לעו"ש או לדחות חיוב.</div>`:'';
+  $('#chartNote').textContent=`נקודת השפל בטווח: ${ILS(P.min.v)} ב-${fd(P.min.d)} · יתרה צפויה בסוף הטווח: ${ILS(P.pts.at(-1).v)}`;
+  chart(P);
+  const up=charges(today,addD(today,30));
+  $('#upSum').textContent='30 יום: '+ILS(up.reduce((s,c)=>s+c.amt,0));
+  $('#upList').innerHTML=up.length?up.map(c=>`<li><div class="d">${c.d.getDate()}<small>${MON[c.d.getMonth()]}</small></div><div>${esc(c.b.name)}<div class="muted">${esc(c.b.cat||'')}</div></div><div class="amt">${ILS(c.amt)}</div></li>`).join(''):'<li class="muted" style="display:block">אין חיובים ב-30 הימים הקרובים. הוסף חיובים בלשונית "חיובים קבועים".</li>';
+  for(const k of['balance','income','incomeDay','buffer','usd'])if(document.activeElement!==$('#s-'+k))$('#s-'+k).value=st[k]??'';
+  $('#s-goalsInProj').checked=!!st.goalsInProj;$('#s-autoUsd').checked=!!st.autoUsd;$('#s-useProxy').checked=!!st.useProxy;if(document.activeElement!==$('#s-finnhubKey'))$('#s-finnhubKey').value=st.finnhubKey||'';
+}
+let lastP=null;
+function chart(P){
+  lastP=P;const s=$('#chart'),W=s.clientWidth,H=s.clientHeight;if(!W||!H)return;
+  const sm=W<520,pl=sm?8:58,pr=12,pt=16,pb=28,vs=P.pts.map(p=>p.v);
+  let lo=Math.min(0,...vs),hi=Math.max(...vs,1);const pad=(hi-lo)*.08;lo-=lo<0?pad:0;hi+=pad;
+  const x=i=>pl+(W-pl-pr)*i/(P.pts.length-1),y=v=>pt+(H-pt-pb)*(hi-v)/(hi-lo);
+  let path='';P.pts.forEach((p,i)=>{path+=(i?`H${x(i).toFixed(1)}V`:`M${x(0)},`)+y(p.v).toFixed(1)});
+  const area=path+`V${y(lo)}H${x(0)}Z`;
+  let g='';const ticks=4;
+  if(!sm)for(let i=0;i<=ticks;i++){const v=lo+(hi-lo)*i/ticks;g+=`<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#24507f" stroke-width="1"/><text x="${pl-6}" y="${y(v)+4}" fill="#a9c3dd" font-size="12" text-anchor="end">${esc(Math.round(v/1000).toLocaleString('he-IL'))}K</text>`}
+  const step=Math.max(1,Math.ceil(P.pts.length/(sm?4:7)));
+  for(let i=0;i<P.pts.length;i+=step)g+=`<text x="${x(i)}" y="${H-8}" fill="#a9c3dd" font-size="12" text-anchor="${x(i)>W-50?"end":x(i)<40?"start":"middle"}">${esc(fd(P.pts[i].d))}</text>`;
+  const zero=lo<0?`<line x1="${pl}" x2="${W-pr}" y1="${y(0)}" y2="${y(0)}" stroke="#ff5c8a" stroke-dasharray="4 4"/>`:'';
+  const ticksC=P.ch.map(c=>{const i=Math.round((c.d-today)/864e5);return`<line x1="${x(i)}" x2="${x(i)}" y1="${H-pb}" y2="${H-pb-6}" stroke="#ff5c8a" stroke-width="2"/>`}).join('');
+  const mi=P.pts.findIndex(p=>p.d===P.min.d);
+  s.innerHTML=`<defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd3ff" stop-opacity=".35"/><stop offset="1" stop-color="#8fd3ff" stop-opacity="0"/></linearGradient></defs>${g}${zero}<path d="${area}" fill="url(#gA)"/><path class="ln" d="${path}" fill="none" stroke="#8fd3ff" stroke-width="2.5"/>${ticksC}<circle cx="${x(mi)}" cy="${y(P.min.v)}" r="5" fill="${P.min.v<0?'#ff5c8a':'#fff'}"/>`;
+}
+const ro=new ResizeObserver(()=>lastP&&chart(lastP));ro.observe($('#fig'));
+
+/* ---------- editable lists ---------- */
+const opt=(arr,v)=>arr.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(l)}</option>`}).join('');
+const fld=(k,l,v,t='text',x='')=>`<label class="f">${l}<input data-k="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'step="any"':''} ${x}></label>`;
+const sel=(k,l,arr,v)=>`<label class="f">${l}<select data-k="${k}">${opt(arr,v)}</select></label>`;
+const calc=(id,l)=>`<div class="calc">${l}<b data-c="${id}"></b></div>`;
+const del='<button class="x" data-del aria-label="מחק">×</button>';
+const ROW={
+ bills:b=>fld('name','שם החיוב',b.name)+fld('amount','סכום (₪)',b.amount,'number')+sel('freq','תדירות',FREQ,b.freq)+fld('next','תאריך חיוב הבא',b.next,'date')+fld('cat','קטגוריה',b.cat)+calc(b.id,'ממוצע לחודש')+del,
+ goals:g=>fld('name','מטרה',g.name)+fld('amount','סכום נדרש (₪)',g.amount,'number')+fld('date','עד תאריך',g.date,'date')+fld('saved','נחסך כבר (₪)',g.saved,'number')+calc(g.id,'להפריש בחודש')+calc(g.id+'p','התקדמות')+del,
+ assets:a=>fld('name','שם',a.name)+sel('type','סוג',ATYPES,a.type)+fld('value','שווי / יתרה (₪)',a.value,'number')+del,
+ inv:i=>fld('name','שם',i.name)+fld('sym','סימול',i.sym,'text','dir="ltr" placeholder="AAPL / TEVA.TA / BTC"')+sel('kind','סוג',IKINDS,i.kind)+fld('qty','כמות',i.qty,'number')+fld('cost','מחיר קנייה ממוצע',i.cost,'number')+fld('price','מחיר נוכחי',i.price,'number')+sel('cur','מטבע',['₪','$'],i.cur)+calc(i.id,'שווי (₪)')+calc(i.id+'p','רווח / הפסד')+calc(i.id+'u','מקור המחיר')+`<label class="f" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" data-k="auto"${i.auto!==false?' checked':''}> עדכון אוטומטי</label>`+del
+};
+const BLANK={bills:()=>({name:'',amount:'',freq:1,next:iso(today),cat:''}),goals:()=>({name:'',amount:'',date:iso(addM(today,6)),saved:0}),assets:()=>({name:'',type:ATYPES[0],value:''}),inv:()=>({name:'',sym:'',kind:IKINDS[1],qty:'',cost:'',price:'',cur:'₪',auto:true})};
+const EMPTY={bills:'עדיין אין חיובים. לחץ "+ הוסף חיוב".',goals:'אין יעדים עדיין.',assets:'אין נכסים עדיין.',inv:'אין השקעות עדיין.'};
+function list(k){$('#l-'+k).innerHTML=S[k].length?S[k].map(it=>`<div class="item" data-id="${esc(it.id)}" data-l="${k}">${ROW[k](it)}</div>`).join(''):`<p class="muted">${EMPTY[k]}</p>`}
+const setC=(id,txt,neg)=>{const e=document.querySelector(`[data-c="${CSS.escape(id)}"]`);if(e){e.textContent=txt;e.classList.toggle('neg',!!neg)}};
+
+function bars(el,rows){const mx=Math.max(1,...rows.map(r=>Math.abs(r.v)));el.innerHTML=rows.length?rows.map(r=>`<div class="bar${r.neg?' neg':''}"><div class="t"><span>${esc(r.l)}</span><span class="amt">${r.neg?'−':''}${ILS(Math.abs(r.v))}${r.p!=null?' · '+r.p.toFixed(0)+'%':''}</span></div><div class="tr"><i style="width:${(Math.abs(r.v)/mx*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="muted">אין נתונים.</p>'}
+const kpis=(el,a)=>el.innerHTML=a.map(([l,v,n,neg])=>`<div class="kpi"><div class="l">${l}</div><div class="v${neg?' neg':''}">${v}</div><div class="n">${n||''}</div></div>`).join('');
+
+function derived(){
+  overview();
+  const st=S.settings;
+  for(const b of S.bills)setC(b.id,+b.freq?ILS(num(b.amount)/+b.freq):'—');
+  const yr=charges(today,addD(today,365)).reduce((s,c)=>s+c.amt,0);
+  $('#billsSum').innerHTML=`<div class="calc">ממוצע חיובים לחודש<b>${ILS(billsMonthly())}</b></div><div class="calc">סה"כ ב-12 החודשים הקרובים<b>${ILS(yr)}</b></div><div class="calc">מתוך ההכנסה החודשית<b>${num(st.income)?(billsMonthly()/num(st.income)*100).toFixed(0)+'%':'—'}</b></div>`;
+  /* plan */
+  for(const g of S.goals){const m=goalMonthly(g),p=num(g.amount)?Math.min(100,num(g.saved)/num(g.amount)*100):0;setC(g.id,ILS(m));setC(g.id+'p',p.toFixed(0)+'%')}
+  const gm=goalsTotal(),bm=billsMonthly(),rest=num(st.income)-bm-gm;
+  kpis($('#planKpis'),[['הכנסה חודשית',ILS(num(st.income))],['חיובים קבועים לחודש (ממוצע)',ILS(bm)],['הפרשה חודשית ליעדים',ILS(gm),S.goals.length+' יעדים'],['נשאר להוצאות שוטפות',ILS(rest),'לאוכל, דלק, בילויים',rest<0]]);
+  $('#keepTbl').innerHTML=[[7,'שבוע'],[14,'שבועיים'],[30,'חודש'],[60,'חודשיים'],[90,'3 חודשים']].map(([d,l])=>{const c=charges(today,addD(today,d)),s=c.reduce((a,x)=>a+x.amt,0),k=s+num(st.buffer),diff=num(st.balance)-k;return`<tr><td>${l}</td><td class="n">${ILS(s)}</td><td class="n">${c.length}</td><td class="n"><b>${ILS(k)}</b></td><td class="n ${diff<0?'neg':'pos'}">${diff<0?'חסר '+ILS(-diff):'עודף '+ILS(diff)}</td></tr>`}).join('');
+  let mt='';for(let i=0;i<6;i++){const a=new Date(today.getFullYear(),today.getMonth()+i,1),b=new Date(a.getFullYear(),a.getMonth()+1,0),c=charges(i?a:today,b).reduce((s,x)=>s+x.amt,0),inc=(i===0&&today.getDate()>=payday(today))?0:num(st.income),r=inc-c-gm;mt+=`<tr><td>${MON[a.getMonth()]} ${a.getFullYear()}</td><td class="n">${ILS(inc)}</td><td class="n">${ILS(c)}</td><td class="n">${ILS(gm)}</td><td class="n ${r<0?'neg':''}">${ILS(r)}</td></tr>`}
+  $('#monthTbl').innerHTML=mt;
+  /* assets */
+  const nw=netWorth();
+  kpis($('#assetKpis'),[['שווי נקי',ILS(nw.nw),'',nw.nw<0],['סך נכסים',ILS(nw.a),'כולל עו"ש והשקעות'],['סך התחייבויות',ILS(nw.l),'',nw.l>0],['השקעות',ILS(nw.inv),'מלשונית ההשקעות']]);
+  const grp={'עו"ש':num(st.balance),'השקעות':nw.inv};for(const a of S.assets)grp[a.type]=(grp[a.type]||0)+num(a.value);
+  bars($('#assetBars'),Object.entries(grp).filter(([,v])=>v).map(([l,v])=>({l,v,neg:isLiab(l),p:isLiab(l)?null:v/nw.a*100})).sort((a,b)=>a.neg-b.neg||b.v-a.v));
+  /* investments */
+  let tv=0,tc=0;for(const i of S.inv){const v=invVal(i),c=invCost(i),pl=v-c;tv+=v;tc+=c;setC(i.id,ILS(v));setC(i.id+'p',ILS(pl)+(c?' ('+pct(pl/c*100)+')':''),pl<0);const ue=document.querySelector(`[data-c="${CSS.escape(i.id+'u')}"]`);if(ue){ue.textContent=i.err?'נכשל – '+i.err:i.upd?i.src+' · '+tm(i.upd):(i.auto!==false&&i.sym?'ממתין לעדכון':'ידני');ue.classList.toggle('err',!!i.err)}}
+  const tp=tv-tc;
+  kpis($('#invKpis'),[['שווי התיק',ILS(tv),S.inv.length+' אחזקות'],['עלות',ILS(tc)],['רווח / הפסד',ILS(tp),tc?pct(tp/tc*100):'',tp<0],['שער דולר',num(st.usd).toFixed(3)+' ₪',st.usdUpd?'עודכן '+tm(st.usdUpd)+' · '+(st.usdSrc||''):'ידני – ניתן לעדכן בסקירה']]);
+  bars($('#invBars'),S.inv.map(i=>({l:(i.name||i.sym||'ללא שם')+(i.sym?' · '+i.sym:''),v:invVal(i),p:tv?invVal(i)/tv*100:0})).sort((a,b)=>b.v-a.v));
+}
+function all(){for(const k of['bills','goals','assets','inv'])list(k);derived();$('#sampleNote').hidden=!S.sample}
+
+/* ---------- persistence ---------- */
+let db=null,ref=null,saving=false,pending=false,timer;
+const saveEl=$('#save');
+function markDirty(keep){if(!keep){S.sample=false;$('#sampleNote').hidden=true}try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}clearTimeout(timer);timer=setTimeout(flush,900);saveEl.textContent=ref?'שומר…':'נשמר בדפדפן זה'}
+async function flush(){
+  if(!ref)return;if(saving){pending=true;return}
+  saving=true;try{await ref.set(JSON.parse(JSON.stringify(S)));saveEl.textContent='נשמר בחשבון ✓'}catch(e){saveEl.textContent='השמירה נכשלה – הנתונים נשמרו בדפדפן'}
+  saving=false;if(pending){pending=false;flush()}
+}
+(async()=>{
+  try{
+    const [d,u]=await Promise.all([window.claude?.use('db'),window.claude?.use('user')]);
+    const id=u&&await u.id();if(!d||!id){saveEl.textContent='נשמר בדפדפן זה בלבד';kick();return}
+    db=d;ref=db.doc('data/users/'+id+'/finance');
+    saveEl.textContent='טוען…';
+    const t=setTimeout(()=>saveEl.textContent='לא ניתן להתחבר לשמירה כרגע',10000);
+    const snap=await ref.get();clearTimeout(t);
+    if(snap.exists){const v=snap.data();if(v&&v.settings){S=JSON.parse(JSON.stringify(v));fixS();all()}}
+    else if(!S.sample)flush();
+    saveEl.textContent='נשמר בחשבון ✓';
+  }catch(e){saveEl.textContent='נשמר בדפדפן זה בלבד'}
+  kick();
+})();
+
+/* ---------- events ---------- */
+document.addEventListener('input',e=>{
+  const t=e.target,it=t.closest('.item');
+  if(it){const o=S[it.dataset.l].find(x=>x.id===it.dataset.id);if(!o)return;o[t.dataset.k]=t.type==='checkbox'?t.checked:t.type==='number'?(t.value===''?'':num(t.value)):(t.dataset.k==='freq'?+t.value:t.value);derived();markDirty();return}
+  if(t.id?.startsWith('s-')){const k=t.id.slice(2);S.settings[k]=t.type==='checkbox'?t.checked:t.type==='number'?num(t.value):t.value.trim();derived();markDirty()}
+});
+$('#horizon').addEventListener('change',()=>{overview();try{localStorage.setItem('fin-h',$('#horizon').value)}catch(e){}});
+try{const h=localStorage.getItem('fin-h');if(h)$('#horizon').value=h}catch(e){}
+let undo=null,tt;
+function toast(msg,canUndo){$('#toastT').textContent=msg;$('#toastB').hidden=!canUndo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]');
+  if(a){const k=a.dataset.add,o={id:uid(),...BLANK[k]()};S[k].push(o);list(k);derived();markDirty();document.querySelector(`[data-id="${o.id}"] input`)?.focus();return}
+  const d=e.target.closest('[data-del]');
+  if(d){const it=d.closest('.item'),k=it.dataset.l,i=S[k].findIndex(x=>x.id===it.dataset.id);if(i<0)return;undo={k,i,o:S[k].splice(i,1)[0]};list(k);derived();markDirty();toast('נמחק: '+(undo.o.name||'פריט'),true)}
+});
+$('#toastB').onclick=()=>{if(!undo)return;S[undo.k].splice(undo.i,0,undo.o);list(undo.k);derived();markDirty();undo=null;$('#toast').classList.remove('on')};
+function twice(btn,fn){let armed=false,t0;btn.onclick=()=>{if(!armed){armed=true;const o=btn.textContent;btn.textContent='בטוח? לחץ שוב';t0=setTimeout(()=>{armed=false;btn.textContent=o},3000);return}clearTimeout(t0);armed=false;fn()}}
+twice($('#resetBtn'),()=>{S=empty();fixS();all();markDirty();$('#resetBtn').textContent='התחל מאפס';toast('הנתונים אופסו')});
+twice($('#sampleBtn'),()=>{S=sample();fixS();all();markDirty();S.sample=true;$('#sampleNote').hidden=false;$('#sampleBtn').textContent='טען נתוני דוגמה';toast('נטענו נתוני דוגמה')});
+$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('הגיבוי הועתק – שמור אותו בפתק או בקובץ')}catch(e){$('#impTxt').value=JSON.stringify(S,null,1);toast('ההעתקה נחסמה – הגיבוי מוצג בתיבה, העתק ידנית')}};
+$('#impBtn').onclick=()=>{try{const v=JSON.parse($('#impTxt').value);if(!v.settings||!Array.isArray(v.bills))throw 0;S={...empty(),...v};fixS();for(const k of['bills','goals','assets','inv'])S[k]=(S[k]||[]).map(x=>({...x,id:String(x.id||uid())}));all();markDirty();toast('הנתונים שוחזרו')}catch(e){toast('הגיבוי לא תקין')}};
+
+/* ---------- live prices ---------- */
+const CG={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',ADA:'cardano',DOGE:'dogecoin',BNB:'binancecoin',USDT:'tether',USDC:'usd-coin',DOT:'polkadot',AVAX:'avalanche-2',LTC:'litecoin',LINK:'chainlink',MATIC:'matic-network',TRX:'tron',TON:'the-open-network'};
+const PROX=[u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
+async function getJSON(u,ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
+async function viaAny(u){try{return await getJSON(u)}catch(e){if(!S.settings.useProxy)throw e;for(const p of PROX){try{return await getJSON(p(u))}catch(x){}}throw e}}
+async function fxRate(){
+  try{const j=await getJSON('https://api.frankfurter.app/latest?from=USD&to=ILS');if(j.rates?.ILS)return{v:j.rates.ILS,src:'Frankfurter'}}catch(e){}
+  const j=await getJSON('https://open.er-api.com/v6/latest/USD');if(j.rates?.ILS)return{v:j.rates.ILS,src:'ExchangeRate-API'};throw new Error('no rate');
+}
+async function quote(i){
+  const sym=String(i.sym||'').trim();
+  if(i.kind==='קריפטו'){const id=CG[sym.toUpperCase()]||sym.toLowerCase();const j=await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(id)+'&vs_currencies=usd');if(j[id]?.usd==null)throw new Error('סימול לא מוכר');return{p:j[id].usd,cur:'$',src:'CoinGecko'}}
+  const key=S.settings.finnhubKey;
+  if(key&&!sym.includes('.')){try{const j=await getJSON('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(sym.toUpperCase())+'&token='+encodeURIComponent(key));if(j.c)return{p:j.c,cur:'$',src:'Finnhub'}}catch(e){}}
+  let j;
+  if(location.protocol==='https:'&&!location.hostname.endsWith('claude.ai')){try{j=await getJSON('/api/quote?s='+encodeURIComponent(sym.toUpperCase()))}catch(e){}}
+  if(!j?.chart?.result)j=await viaAny('https://query1.finance.yahoo.com/v8/finance/chart/'+encodeURIComponent(sym.toUpperCase())+'?range=1d&interval=1d');
+  const m=j?.chart?.result?.[0]?.meta;if(!m||m.regularMarketPrice==null)throw new Error('סימול לא נמצא');
+  let p=m.regularMarketPrice,c=m.currency;if(c==='ILA'){p/=100;c='ILS'}
+  return{p,cur:c==='USD'?'$':c==='ILS'?'₪':null,src:'Yahoo'};
+}
+let busy=false,kicked=false;
+function kick(){if(!kicked){kicked=true;refreshLive()}}
+async function refreshLive(){
+  if(busy)return;busy=true;const st=$('#liveStatus');st.textContent='מעדכן מחירים…';$('#liveBtn').disabled=true;
+  let ok=0,bad=0;
+  if(S.settings.autoUsd){try{const r=await fxRate();S.settings.usd=+r.v.toFixed(4);S.settings.usdUpd=Date.now();S.settings.usdSrc=r.src;ok++}catch(e){bad++}}
+  const items=S.inv.filter(i=>i.auto!==false&&String(i.sym||'').trim());
+  await Promise.all(items.map(async i=>{try{const q=await quote(i);i.price=+q.p.toPrecision(8);if(q.cur)i.cur=q.cur;i.upd=Date.now();i.src=q.src;delete i.err;ok++}catch(e){i.err=e.name==='AbortError'?'אין תגובה מהמקור':e instanceof TypeError?'אין חיבור למקור':(e.message||'שגיאה');bad++}}));
+  list('inv');derived();if(ok)markDirty(true);
+  const now=tm(Date.now());
+  st.textContent=!ok&&bad?'לא ניתן להגיע למקורות המידע. בגרסה שפתוחה בתוך Claude החיבור לאתרים חיצוניים חסום – פתח את קובץ האפליקציה שהורדת. המחירים הידניים ממשיכים לעבוד.':bad?`עודכן ב-${now}: ${ok} הצליחו, ${bad} נכשלו (בדוק את הסימול). מתעדכן שוב כל 15 דקות.`:`הכול עודכן ב-${now}. מתעדכן שוב כל 15 דקות.`;
+  $('#liveBtn').disabled=false;busy=false;
+}
+$('#liveBtn').onclick=refreshLive;
+setTimeout(kick,5000);
+setInterval(()=>{if(!document.hidden)refreshLive()},15*60*1000);
+
+(async()=>{try{const dls=await window.claude?.use('downloads');if(!dls)return;const b=$('#dlBtn');b.hidden=false;
+ b.onclick=async()=>{b.disabled=true;try{const r=await fetch('finance-app.html');if(!r.ok)throw 0;const html=await r.text();await dls.save({filename:'ניהול-פיננסי.html',data:html});toast('הקובץ נשמר – פתח אותו מתיקיית ההורדות בדפדפן')}catch(e){if(e?.code==='host_unavailable')toast('האפליקציה של Claude לא יכולה לשמור קבצים – פתח את הקישור בדפדפן');else if(e?.code!=='declined')toast('ההורדה לא הצליחה, נסה שוב')}b.disabled=false}}catch(e){}})();
+
+/* ---------- install (PWA) ---------- */
+let instEv=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instBtn').hidden=false});
+$('#instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#instBtn').hidden=true};
+addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;toast('האפליקציה הותקנה – היא במסך הבית')});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
+try{if(isIOS&&!standalone&&!localStorage.getItem('fin-ios-x'))$('#iosTip').classList.add('on')}catch(e){}
+$('#iosX').onclick=()=>{$('#iosTip').classList.remove('on');try{localStorage.setItem('fin-ios-x','1')}catch(e){}};
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+addEventListener('visibilitychange',()=>{if(!document.hidden&&kicked&&!busy)refreshLive()});
+function route(){const t=(location.hash||'#overview').slice(1),ok=['overview','bills','plan','assets','invest'].includes(t)?t:'overview';document.querySelectorAll('.tabp').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===ok));if(ok==='overview'&&lastP)requestAnimationFrame(()=>chart(lastP))}
+addEventListener('hashchange',route);
+all();route();
+}
+</script>
+</body>
+</html>
