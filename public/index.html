@@ -91,6 +91,13 @@ table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 th,td{padding:8px 6px;border-bottom:1px solid var(--ln);text-align:right}
 th{color:var(--mut);font-weight:400;font-size:13px}
 td.n{direction:ltr;text-align:left;white-space:nowrap}
+.seg{display:flex;border:1px solid var(--ln);border-radius:10px;overflow:hidden}.seg button{border:0;border-radius:0;background:none;color:var(--mut);min-height:40px;padding:6px 14px}.seg button[aria-pressed=true]{background:var(--sky);color:#0a2540}
+.pie{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:24px;align-items:center}.pfig{aspect-ratio:1;max-width:240px;width:100%;margin:auto}.pfig svg{width:100%;height:100%;display:block}
+.leg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}.leg li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--ln)}.leg i{width:14px;height:14px;border-radius:4px}.leg .pc{font-size:18px;font-weight:600;min-width:3.2em;text-align:left;direction:ltr}
+.hold{list-style:none;margin:12px 0 0;padding:0}.hold li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--ln)}.hold .nm{font-weight:600}.hold .q{color:var(--mut);font-size:14px;direction:ltr;text-align:right}.hold .v{text-align:left;font-weight:600;direction:ltr}.hold .c{text-align:left;font-size:14px;direction:ltr}
+.isum{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;background:none;border:0;padding:4px 2px;text-align:start;min-height:48px;color:var(--ink);font-weight:400}.isum b{font-weight:600}.isum .s{color:var(--mut);font-size:13px;margin:0 8px;unicode-bidi:isolate}.isum .v{direction:ltr;font-weight:600;white-space:nowrap}.isum .c{direction:ltr;font-size:14px;white-space:nowrap}.isum::after{content:"▾";color:var(--mut)}.inv .item.open .isum::after{content:"▴"}
+.inv .item:not(.open)>:not(.isum){display:none}.inv .item:not(.open){padding:6px 12px}
+@media(max-width:600px){.pie{grid-template-columns:minmax(0,1fr)}.pfig{max-width:210px}.isum .c{display:none}}
 .tabp{display:none}.tabp.on{display:block}
 .toast{position:fixed;bottom:16px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:9}
 .toast.on{display:flex}.toast button{background:var(--bg);color:var(--ink);min-height:36px}
@@ -185,8 +192,31 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
 
 <section class="tabp" id="p-invest">
   <div class="kpis" id="invKpis"></div>
-  <div class="row-h" style="margin-top:24px"><h2>תיק ההשקעות</h2><button class="pri" data-add="inv">+ הוסף השקעה</button></div>
-  <div class="card" style="margin-bottom:14px">
+  <div class="card" style="margin-top:20px">
+    <div class="row-h"><h2>איך מתחלקות ההשקעות</h2>
+      <div class="seg" role="tablist"><button data-pie="item" aria-pressed="true">לפי השקעה</button><button data-pie="kind" aria-pressed="false">לפי סוג</button></div></div>
+    <div class="pie"><div class="pfig"><svg id="pieSvg" viewBox="0 0 200 200" role="img" aria-label="חלוקת ההשקעות"></svg></div><ul class="leg" id="pieLeg"></ul></div>
+  </div>
+  <div class="card" id="cryptoCard" style="margin-top:20px">
+    <div class="row-h"><div><h2 style="margin:0">קריפטו</h2><span class="muted" id="cryptoSum"></span></div><button class="pri" id="cOpen">+ הוסף מטבע</button></div>
+    <p class="muted" id="cLive" style="margin:4px 0 0"></p>
+    <div id="cPick" hidden>
+      <p class="muted">1. לחץ על המטבע &nbsp; 2. הזן כמה יש לך &nbsp; 3. "הוסף לתיק"</p>
+      <div class="chips" id="cCoins" role="radiogroup" aria-label="בחר מטבע"></div>
+      <div class="set" style="margin-top:8px;align-items:end">
+        <label class="f" id="cOtherL" hidden>סימול המטבע<input id="cOther" dir="ltr" placeholder="למשל PEPE"></label>
+        <label class="f">כמה יש לי<input type="number" id="cQty" step="any" min="0" placeholder="למשל 0.25"></label>
+        <label class="f">מחיר קנייה ממוצע ($, רשות)<input type="number" id="cCost" step="any" min="0"></label>
+        <button class="pri" id="cAdd">הוסף לתיק</button>
+        <button id="cCancel">ביטול</button>
+      </div>
+    </div>
+    <ul class="hold" id="cryptoList"></ul>
+  </div>
+  <div class="row-h" style="margin-top:24px"><h2>כל ההשקעות</h2><button class="pri" data-add="inv">+ הוסף מניה / קרן</button></div>
+  <p class="muted" style="margin-top:0">לחץ על השקעה כדי לערוך אותה.</p>
+  <div class="list inv" id="l-inv"></div>
+  <details class="card" id="liveCard" style="margin-top:20px"><summary style="min-height:44px"><b>הגדרות עדכון מחירים</b>&nbsp;<span class="muted" id="liveStatus2"></span></summary>
     <div class="row-h"><h2>מחירים ושער דולר בזמן אמת</h2><button class="pri" id="liveBtn">עדכן עכשיו</button></div>
     <p class="muted" id="liveStatus" aria-live="polite">המחירים מתעדכנים בכל פתיחה ובכל 15 דקות.</p>
     <div class="set" style="margin-top:8px">
@@ -195,22 +225,7 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
       <label class="f">מפתח Finnhub (רשות, למניות ארה"ב)<input type="password" id="s-finnhubKey" autocomplete="off" placeholder="לא חובה"></label>
     </div>
     <p class="muted">איך לרשום סימול: מניות וקרנות סל בארה"ב – <b dir="ltr">AAPL</b>, <b dir="ltr">VOO</b>. בורסת ת"א – הסימול עם <b dir="ltr">.TA</b>, למשל <b dir="ltr">TEVA.TA</b> או מספר נייר <b dir="ltr">1159250.TA</b> (אגורות מומרות לשקלים אוטומטית). קריפטו – <b>BTC</b>, <b>ETH</b>, <b>SOL</b>.<br>מקורות: שער דולר – Frankfurter (הבנק המרכזי האירופי), קריפטו – CoinGecko, מניות – Yahoo Finance (דרך השרת של האפליקציה) או Finnhub. נשלח רק הסימול, לא הכמויות או הסכומים.</p>
-  </div>
-  <div class="card" id="cryptoCard" style="margin-bottom:14px">
-    <div class="row-h"><h2>קריפטו</h2><span class="muted" id="cryptoSum"></span></div>
-    <p class="muted">1. לחץ על המטבע שיש לך &nbsp; 2. הזן כמה יש לך &nbsp; 3. "הוסף לתיק" – המחיר והשווי בשקלים יתעדכנו לבד.</p>
-    <div class="chips" id="cCoins" role="radiogroup" aria-label="בחר מטבע"></div>
-    <div class="set" style="margin-top:8px;align-items:end">
-      
-      <label class="f" id="cOtherL" hidden>סימול המטבע<input id="cOther" dir="ltr" placeholder="למשל PEPE"></label>
-      <label class="f">כמה יש לי<input type="number" id="cQty" step="any" min="0" placeholder="למשל 0.25"></label>
-      <label class="f">מחיר קנייה ממוצע ($, רשות)<input type="number" id="cCost" step="any" min="0"></label>
-      <button class="pri" id="cAdd" style="min-height:44px">הוסף לתיק</button>
-    </div>
-    <div class="bars" id="cryptoBars" style="margin-top:14px"></div>
-  </div>
-  <div class="list inv" id="l-inv"></div>
-  <div class="card" style="margin-top:20px"><h2>פיזור התיק</h2><div class="bars" id="invBars"></div></div>
+  </details>
 </section>
 
 <details><summary>גיבוי, שחזור ואיפוס</summary>
@@ -377,7 +392,8 @@ const ROW={
 };
 const BLANK={bills:()=>({name:'',amount:'',freq:1,next:iso(today),cat:''}),goals:()=>({name:'',amount:'',date:iso(addM(today,6)),saved:0}),assets:()=>({name:'',type:ATYPES[0],value:''}),inv:()=>({name:'',sym:'',kind:IKINDS[1],qty:'',cost:'',price:'',cur:'₪',auto:true})};
 const EMPTY={bills:'עדיין אין חיובים. לחץ "+ הוסף חיוב".',goals:'אין יעדים עדיין.',assets:'אין נכסים עדיין.',inv:'אין השקעות עדיין.'};
-function list(k){$('#l-'+k).innerHTML=S[k].length?S[k].map(it=>`<div class="item" data-id="${esc(it.id)}" data-l="${k}">${ROW[k](it)}</div>`).join(''):`<p class="muted">${EMPTY[k]}</p>`}
+const openInv=new Set();
+function list(k){const inv=k==='inv';$('#l-'+k).innerHTML=S[k].length?S[k].map(it=>`<div class="item${inv&&openInv.has(it.id)?' open':''}" data-id="${esc(it.id)}" data-l="${k}">${inv?`<button type="button" class="isum" data-tog><span><b data-s="n"></b><span class="s" data-s="q"></span></span><span class="v" data-s="v"></span><span class="c" data-s="c"></span></button>`:''}${ROW[k](it)}</div>`).join(''):`<p class="muted">${EMPTY[k]}</p>`}
 const setC=(id,txt,neg)=>{const e=document.querySelector(`[data-c="${CSS.escape(id)}"]`);if(e){e.textContent=txt;e.classList.toggle('neg',!!neg)}};
 
 function bars(el,rows){const mx=Math.max(1,...rows.map(r=>Math.abs(r.v)));el.innerHTML=rows.length?rows.map(r=>`<div class="bar${r.neg?' neg':''}"><div class="t"><span>${esc(r.l)}</span><span class="amt">${r.neg?'−':''}${ILS(Math.abs(r.v))}${r.p!=null?' · '+r.p.toFixed(0)+'%':''}</span></div><div class="tr"><i style="width:${(Math.abs(r.v)/mx*100).toFixed(1)}%"></i></div></div>`).join(''):'<p class="muted">אין נתונים.</p>'}
@@ -406,10 +422,12 @@ function derived(){
   const tp=tv-tc;
   const cr=S.inv.filter(i=>i.kind==='קריפטו'),ct=cr.reduce((a,i)=>a+invVal(i),0);
   $('#cryptoSum').textContent=cr.length?'סה"כ קריפטו: '+ILS(ct):'';
-  bars($('#cryptoBars'),cr.map(i=>({l:(i.name||i.sym)+' · '+num(i.qty).toLocaleString('he-IL',{maximumFractionDigits:8})+' '+String(i.sym||'').toUpperCase(),v:invVal(i),p:ct?invVal(i)/ct*100:0})).sort((a,b)=>b.v-a.v));
-  if(!cr.length)$('#cryptoBars').innerHTML='';
+  const qf=n=>num(n).toLocaleString('he-IL',{maximumFractionDigits:8});
+  $('#cryptoList').innerHTML=cr.length?cr.slice().sort((a,b)=>invVal(b)-invVal(a)).map(i=>{const ch=i.chg24;return`<li><span class="nm">${esc(i.name||i.sym)}</span><span class="v">${ILS(invVal(i))}</span><span class="q">${esc(qf(i.qty))} ${esc(String(i.sym||'').toUpperCase())} · $${esc(num(i.price).toLocaleString('en-US',{maximumFractionDigits:num(i.price)<1?8:2}))}</span><span class="c ${ch<0?'neg':ch>0?'pos':''}">${ch!=null?(ch>0?'▲ ':ch<0?'▼ ':'')+Math.abs(ch).toFixed(1)+'% ב-24 שעות':(ct?(invVal(i)/ct*100).toFixed(0)+'% מהקריפטו':'')}</span></li>`}).join(''):'<li style="display:block" class="muted">עדיין אין מטבעות. לחץ "+ הוסף מטבע".</li>';
+  $('#cPick').hidden=cr.length?!pickOpen:false;$('#cOpen').hidden=!cr.length||pickOpen;$('#cCancel').hidden=!cr.length;
+  for(const i of S.inv){const it=document.querySelector(`.inv .item[data-id="${CSS.escape(i.id)}"]`);if(!it)continue;const v=invVal(i),c=invCost(i),pl=v-c;it.querySelector('[data-s=n]').textContent=i.name||i.sym||'השקעה חדשה';it.querySelector('[data-s=q]').textContent=i.sym?String(i.sym).toUpperCase():'';it.querySelector('[data-s=v]').textContent=ILS(v);const ce=it.querySelector('[data-s=c]');ce.textContent=c?pct(pl/c*100):'';ce.className='c '+(pl<0?'neg':pl>0?'pos':'')}
+  pie(tv);
   kpis($('#invKpis'),[['שווי התיק',ILS(tv),S.inv.length+' אחזקות'],['עלות',ILS(tc)],['רווח / הפסד',ILS(tp),tc?pct(tp/tc*100):'',tp<0],['שער דולר',num(st.usd).toFixed(3)+' ₪',st.usdUpd?'עודכן '+tm(st.usdUpd)+' · '+(st.usdSrc||''):'ידני – ניתן לעדכן בסקירה']]);
-  bars($('#invBars'),S.inv.map(i=>({l:(i.name||i.sym||'ללא שם')+(i.sym?' · '+i.sym:''),v:invVal(i),p:tv?invVal(i)/tv*100:0})).sort((a,b)=>b.v-a.v));
 }
 function all(){for(const k of['bills','goals','assets','inv'])list(k);derived();$('#sampleNote').hidden=!S.sample}
 
@@ -449,7 +467,9 @@ let undo=null,tt;
 function toast(msg,canUndo){$('#toastT').textContent=msg;$('#toastB').hidden=!canUndo;$('#toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('on'),5000)}
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-add]');
-  if(a){const k=a.dataset.add,o={id:uid(),...BLANK[k]()};S[k].push(o);list(k);derived();markDirty();document.querySelector(`[data-id="${o.id}"] input`)?.focus();return}
+  if(a){const k=a.dataset.add,o={id:uid(),...BLANK[k]()};if(k==='inv')openInv.add(o.id);S[k].push(o);list(k);derived();markDirty();document.querySelector(`[data-id="${o.id}"] input`)?.focus();return}
+  const tg=e.target.closest('[data-tog]');if(tg){const it=tg.closest('.item');it.classList.toggle('open');openInv[it.classList.contains('open')?'add':'delete'](it.dataset.id);return}
+  const pb=e.target.closest('[data-pie]');if(pb){pieMode=pb.dataset.pie;document.querySelectorAll('[data-pie]').forEach(x=>x.setAttribute('aria-pressed',x===pb));derived();return}
   const d=e.target.closest('[data-del]');
   if(d){const it=d.closest('.item'),k=it.dataset.l,i=S[k].findIndex(x=>x.id===it.dataset.id);if(i<0)return;undo={k,i,o:S[k].splice(i,1)[0]};list(k);derived();markDirty();toast('נמחק: '+(undo.o.name||'פריט'),true)}
 });
@@ -487,11 +507,13 @@ async function refreshLive(){
   if(busy)return;busy=true;const st=$('#liveStatus');st.textContent='מעדכן מחירים…';$('#liveBtn').disabled=true;
   let ok=0,bad=0;
   if(S.settings.autoUsd){try{const r=await fxRate();S.settings.usd=+r.v.toFixed(4);S.settings.usdUpd=Date.now();S.settings.usdSrc=r.src;ok++}catch(e){bad++}}
-  const items=S.inv.filter(i=>i.auto!==false&&String(i.sym||'').trim());
+  const cres=await refreshCrypto();ok+=cres.ok;bad+=cres.bad;
+  const items=S.inv.filter(i=>i.auto!==false&&String(i.sym||'').trim()&&i.kind!=='קריפטו');
   await Promise.all(items.map(async i=>{try{const q=await quote(i);i.price=+q.p.toPrecision(8);if(q.cur)i.cur=q.cur;i.upd=Date.now();i.src=q.src;delete i.err;ok++}catch(e){i.err=e.name==='AbortError'?'אין תגובה מהמקור':e instanceof TypeError?'אין חיבור למקור':(e.message||'שגיאה');bad++}}));
   list('inv');derived();if(ok)markDirty(true);
   const now=tm(Date.now());
   st.textContent=!ok&&bad?'לא ניתן להגיע למקורות המידע. בגרסה שפתוחה בתוך Claude החיבור לאתרים חיצוניים חסום – פתח את קובץ האפליקציה שהורדת. המחירים הידניים ממשיכים לעבוד.':bad?`עודכן ב-${now}: ${ok} הצליחו, ${bad} נכשלו (בדוק את הסימול). מתעדכן שוב כל 15 דקות.`:`הכול עודכן ב-${now}. מתעדכן שוב כל 15 דקות.`;
+  $('#liveStatus2').textContent=st.textContent.split('.')[0];
   $('#liveBtn').disabled=false;busy=false;
 }
 $('#liveBtn').onclick=refreshLive;
@@ -533,6 +555,38 @@ gateUI();
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('visibilitychange',()=>{if(!document.hidden&&kicked&&!busy)refreshLive()});
 
+
+/* ---------- pie ---------- */
+let pieMode='item',pickOpen=false;
+const PAL=['#8fd3ff','#ff5c8a','#ffd166','#c3a6ff','#5ec2c6','#ff9f68','#e8eef5','#4f7cac'];
+function pie(tv){
+  const g={};for(const i of S.inv){const v=invVal(i);if(v<=0)continue;const k=pieMode==='kind'?(i.kind||'אחר'):(i.name||i.sym||'ללא שם');g[k]=(g[k]||0)+v}
+  let rows=Object.entries(g).sort((a,b)=>b[1]-a[1]);if(rows.length>7){const rest=rows.slice(6).reduce((a,x)=>a+x[1],0);rows=rows.slice(0,6).concat([['אחר',rest]])}
+  const svg=$('#pieSvg'),C=2*Math.PI*70;let off=0;
+  if(!rows.length||!tv){svg.innerHTML='<circle cx="100" cy="100" r="70" fill="none" stroke="#24507f" stroke-width="34"/><text x="100" y="106" text-anchor="middle" fill="#a9c3dd" font-size="14">אין נתונים</text>';$('#pieLeg').innerHTML='<li style="display:block" class="muted">הוסף השקעות כדי לראות את החלוקה.</li>';return}
+  svg.innerHTML=rows.map(([l,v],n)=>{const len=v/tv*C,gap=rows.length>1?Math.min(2,len/3):0,el=`<circle cx="100" cy="100" r="70" fill="none" stroke="${PAL[n%PAL.length]}" stroke-width="34" stroke-dasharray="${Math.max(0,len-gap)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 100 100)"/>`;off+=len;return el}).join('')+`<text x="100" y="96" text-anchor="middle" fill="#a9c3dd" font-size="13">שווי התיק</text><text x="100" y="118" text-anchor="middle" fill="#fff" font-size="19" font-weight="600">${esc(ILS(tv))}</text>`;
+  $('#pieLeg').innerHTML=rows.map(([l,v],n)=>`<li><i style="background:${PAL[n%PAL.length]}"></i><span>${esc(l)}</span><span class="amt muted">${ILS(v)}</span><span class="pc">${(v/tv*100).toFixed(v/tv<.1?1:0)}%</span></li>`).join('');
+}
+/* ---------- crypto: batched live prices every minute ---------- */
+async function cgId(i){if(i.cgid)return i.cgid;const sym=String(i.sym||'').trim().toUpperCase();let id=CG[sym];if(!id){try{const q=await getJSON('https://api.coingecko.com/api/v3/search?query='+encodeURIComponent(sym));id=(q.coins||[]).find(c=>String(c.symbol).toUpperCase()===sym)?.id}catch(e){}}if(id)i.cgid=id;return id}
+let cBusy=false,cLast=0;
+async function refreshCrypto(){
+  const cr=S.inv.filter(i=>i.kind==='קריפטו'&&i.auto!==false&&String(i.sym||'').trim());if(!cr.length||cBusy)return{ok:0,bad:0};cBusy=true;let ok=0,bad=0;
+  try{
+    for(const i of cr)await cgId(i);
+    const ids=[...new Set(cr.map(i=>i.cgid).filter(Boolean))];
+    const j=ids.length?await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(ids.join(','))+'&vs_currencies=usd&include_24hr_change=true'):{};
+    for(const i of cr){const d=j[i.cgid];if(d?.usd!=null){i.price=+d.usd.toPrecision(8);i.cur='$';i.chg24=d.usd_24h_change;i.upd=Date.now();i.src='CoinGecko';delete i.err;ok++}else{i.err='מטבע לא נמצא';bad++}}
+    cLast=Date.now();
+  }catch(e){for(const i of cr)i.err=e.name==='AbortError'?'אין תגובה מהמקור':'אין חיבור למקור';bad=cr.length}
+  cBusy=false;
+  for(const i of cr){const inp=document.querySelector(`.inv .item[data-id="${CSS.escape(i.id)}"] input[data-k=price]`);if(inp&&document.activeElement!==inp)inp.value=i.price}
+  derived();cLiveUI();if(ok)markDirty(true);return{ok,bad};
+}
+function cLiveUI(){const e=$('#cLive');if(!S.inv.some(i=>i.kind==='קריפטו')){e.textContent='';return}e.textContent=cLast?'מחירים חיים מ-CoinGecko · מתעדכן כל דקה · עודכן '+new Date(cLast).toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit',second:'2-digit'}):'מעדכן מחירים…'}
+setInterval(()=>{if(!document.hidden)refreshCrypto()},60000);
+$('#cOpen').onclick=()=>{pickOpen=true;derived()};
+$('#cCancel').onclick=()=>{pickOpen=false;derived()};
 /* ---------- crypto quick add ---------- */
 const COINS=[['BTC','ביטקוין'],['ETH','את\'ריום'],['SOL','סולאנה'],['XRP','ריפל'],['BNB','בייננס'],['ADA','קרדנו'],['DOGE','דוג\'קוין'],['TON','טון'],['TRX','טרון'],['AVAX','אבלנץ\''],['DOT','פולקדוט'],['LINK','צ\'יינלינק'],['LTC','לייטקוין'],['MATIC','פוליגון'],['USDT','טת\'ר (USDT)'],['USDC','USDC']];
 let coin='BTC';
@@ -546,7 +600,7 @@ $('#cAdd').onclick=()=>{
   if(ex){ex.qty=num(ex.qty)+qty;if($('#cCost').value)ex.cost=num($('#cCost').value);toast('עודכנה הכמות של '+sym)}
   else{const nm=(COINS.find(c=>c[0]===sym)||[0,sym])[1];S.inv.push({id:uid(),name:nm,sym,kind:'קריפטו',qty,cost:$('#cCost').value?num($('#cCost').value):'',price:'',cur:'$',auto:true});toast('נוסף לתיק: '+nm)}
   $('#cQty').value='';$('#cCost').value='';$('#cOther').value='';
-  list('inv');derived();markDirty();refreshLive();
+  pickOpen=false;list('inv');derived();markDirty();refreshCrypto();
 };
 function route(){const t=(location.hash||'#overview').slice(1),ok=['overview','bills','plan','assets','invest'].includes(t)?t:'overview';document.querySelectorAll('.tabp').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===ok));if(ok==='overview'&&lastP)requestAnimationFrame(()=>chart(lastP))}
 addEventListener('hashchange',route);
