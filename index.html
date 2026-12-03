@@ -27,6 +27,16 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,"Segoe 
 .band{padding:clamp(20px,3vw,40px) max(5vw,16px)}
 .wrap{max-width:1240px;margin:0 auto}
 header.band{padding-bottom:0;padding-top:max(clamp(20px,3vw,40px),env(safe-area-inset-top))}
+
+.gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));text-align:center;overflow:auto}
+.gate[hidden]{display:none}
+.gate img{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 40px #0008}
+.gate h2{font-size:30px;font-weight:300;margin:0}
+.gate p{margin:0;color:var(--mut);max-width:30em}
+.gate .big{font-size:18px;min-height:56px;padding:12px 28px;width:min(100%,340px)}
+.gate ol{text-align:start;margin:0;padding-inline-start:1.4em;max-width:340px;font-size:17px;line-height:1.7}
+.gate ol b{color:var(--sky)}
+.gate .skip{background:none;border:none;color:var(--mut);text-decoration:underline;font-weight:400}
 .ios{display:none;background:var(--s2);border:1px solid var(--ln);border-radius:12px;padding:10px 14px;margin-top:12px;font-size:14px}.ios.on{display:block}
 h1{font-weight:300;font-size:clamp(30px,4.5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance}
 h2{font-weight:600;font-size:22px;margin:0 0 12px}
@@ -96,7 +106,6 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
 <body>
 <header class="band"><div class="wrap">
   <div class="row-h"><div><h1 id="headline">ניהול פיננסי אישי</h1><p class="sub" id="subline">חיובים קבועים, תכנון, נכסים והשקעות – במקום אחד</p></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="pri" id="dlBtn" hidden>הורד את האפליקציה לטלפון</button><button class="pri" id="instBtn" hidden>התקן את האפליקציה</button><span class="save" id="save"></span></div></div>
-  <div class="ios" id="iosTip">להתקנה באייפון: לחץ על כפתור השיתוף <b>⬆︎</b> בספארי ← <b>"הוסף למסך הבית"</b>. <button class="x" id="iosX" aria-label="סגור" style="min-height:32px;font-size:18px">×</button></div>
   <nav id="nav">
     <a href="#overview" data-t="overview">סקירה</a>
     <a href="#bills" data-t="bills">חיובים קבועים</a>
@@ -194,6 +203,16 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
   <div class="btns"><button id="impBtn">שחזר</button></div>
 </details>
 </div></main>
+<div class="gate" id="gate" hidden>
+  <img src="icons/icon-192.png" alt="">
+  <h2>התקנת האפליקציה</h2>
+  <p id="gTxt">התקן את "כסף" למסך הבית – תיפתח כמו אפליקציה רגילה, עם אייקון ובלי שורת כתובת.</p>
+  <button class="pri big" id="gGo" hidden>התקן עכשיו</button>
+  <ol id="gIos" hidden><li>לחץ על כפתור השיתוף <b>⬆︎</b> בתחתית ספארי</li><li>גלול ובחר <b>"הוסף למסך הבית"</b></li><li>לחץ <b>"הוסף"</b> בפינה</li></ol>
+  <ol id="gAnd" hidden><li>לחץ על התפריט <b>⋮</b> למעלה בכרום</li><li>בחר <b>"התקן אפליקציה"</b> או <b>"הוסף למסך הבית"</b></li><li>אשר <b>"התקן"</b></li></ol>
+  <button class="big" id="gCopy" hidden>העתק קישור</button>
+  <button class="skip" id="gSkip">המשך בדפדפן בינתיים</button>
+</div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB" hidden>בטל</button></div>
 
 <script>
@@ -461,15 +480,35 @@ setInterval(()=>{if(!document.hidden)refreshLive()},15*60*1000);
 (async()=>{try{const dls=await window.claude?.use('downloads');if(!dls)return;const b=$('#dlBtn');b.hidden=false;
  b.onclick=async()=>{b.disabled=true;try{const r=await fetch('finance-app.html');if(!r.ok)throw 0;const html=await r.text();await dls.save({filename:'ניהול-פיננסי.html',data:html});toast('הקובץ נשמר – פתח אותו מתיקיית ההורדות בדפדפן')}catch(e){if(e?.code==='host_unavailable')toast('האפליקציה של Claude לא יכולה לשמור קבצים – פתח את הקישור בדפדפן');else if(e?.code!=='declined')toast('ההורדה לא הצליחה, נסה שוב')}b.disabled=false}}catch(e){}})();
 
-/* ---------- install (PWA) ---------- */
+/* ---------- install (PWA) – first screen on phones, like housey ---------- */
 let instEv=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;$('#instBtn').hidden=false});
-$('#instBtn').onclick=async()=>{if(!instEv)return;instEv.prompt();try{await instEv.userChoice}catch(e){}instEv=null;$('#instBtn').hidden=true};
-addEventListener('appinstalled',()=>{$('#instBtn').hidden=true;toast('האפליקציה הותקנה – היא במסך הבית')});
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
-const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent);
-try{if(isIOS&&!standalone&&!localStorage.getItem('fin-ios-x'))$('#iosTip').classList.add('on')}catch(e){}
-$('#iosX').onclick=()=>{$('#iosTip').classList.remove('on');try{localStorage.setItem('fin-ios-x','1')}catch(e){}};
+const standalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isIOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const isMob=/android/i.test(navigator.userAgent)||isIOS;
+const inWebview=/; wv\)|FBAN|FBAV|Instagram|Line\/|GSA\/|WhatsApp|Gmail/i.test(navigator.userAgent);
+const iosNotSafari=isIOS&&/CriOS|FxiOS|EdgiOS|GSA\/|FBAN|Instagram|WhatsApp/i.test(navigator.userAgent);
+const chromeUrl=()=>'intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;end';
+const skipped=()=>{try{return sessionStorage.getItem('fin-skip')==='1'||localStorage.getItem('fin-inst')==='1'}catch(e){return false}};
+function gateUI(){
+  const g=$('#gate'),show=isMob&&!standalone()&&!skipped();g.hidden=!show;
+  $('#instBtn').hidden=!(instEv&&!isMob&&!standalone());
+  if(!show)return;
+  const go=$('#gGo');go.hidden=true;$('#gIos').hidden=true;$('#gAnd').hidden=true;$('#gCopy').hidden=true;
+  if(isIOS){
+    if(iosNotSafari){$('#gTxt').textContent='כדי להתקין באייפון צריך לפתוח את הקישור בספארי. העתק את הקישור והדבק אותו בספארי.';$('#gCopy').hidden=false}
+    else{$('#gTxt').textContent='שלושה צעדים קצרים בספארי:';$('#gIos').hidden=false}
+  }else if(instEv){$('#gTxt').textContent='לחיצה אחת והאפליקציה במסך הבית.';go.textContent='התקן עכשיו';go.hidden=false;go.dataset.m='prompt'}
+  else if(inWebview){$('#gTxt').textContent='פתחת את הקישור מתוך אפליקציה אחרת. כדי להתקין צריך לפתוח אותו בכרום.';go.textContent='פתח בכרום';go.hidden=false;go.dataset.m='chrome'}
+  else{$('#gTxt').textContent='אם כפתור ההתקנה לא מופיע תוך כמה שניות:';$('#gAnd').hidden=false}
+}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;gateUI()});
+addEventListener('appinstalled',()=>{instEv=null;try{localStorage.setItem('fin-inst','1')}catch(e){}gateUI();toast('האפליקציה הותקנה – היא במסך הבית')});
+async function askInstall(){if(!instEv)return;const ev=instEv;instEv=null;ev.prompt();try{const r=await ev.userChoice;if(r?.outcome==='accepted')localStorage.setItem('fin-inst','1')}catch(e){}gateUI()}
+$('#gGo').onclick=()=>{if($('#gGo').dataset.m==='chrome'){location.href=chromeUrl();return}askInstall()};
+$('#instBtn').onclick=askInstall;
+$('#gCopy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('#gCopy').textContent='הקישור הועתק ✓'}catch(e){$('#gCopy').textContent=location.href}};
+$('#gSkip').onclick=()=>{try{sessionStorage.setItem('fin-skip','1')}catch(e){}gateUI()};
+gateUI();
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('visibilitychange',()=>{if(!document.hidden&&kicked&&!busy)refreshLive()});
 function route(){const t=(location.hash||'#overview').slice(1),ok=['overview','bills','plan','assets','invest'].includes(t)?t:'overview';document.querySelectorAll('.tabp').forEach(p=>p.classList.toggle('on',p.id==='p-'+ok));document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.t===ok));if(ok==='overview'&&lastP)requestAnimationFrame(()=>chart(lastP))}
