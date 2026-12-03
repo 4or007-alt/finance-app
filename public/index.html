@@ -28,6 +28,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,"Segoe 
 .wrap{max-width:1240px;margin:0 auto}
 header.band{padding-bottom:0;padding-top:max(clamp(20px,3vw,40px),env(safe-area-inset-top))}
 
+.chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;margin-top:10px}
+.chip{min-height:52px;padding:6px 8px;border-radius:12px;background:var(--bg);border:1px solid var(--ln);color:var(--ink);font-weight:600;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.chip small{color:var(--mut);font-weight:400;font-size:12px;direction:ltr}
+.chip[aria-checked=true]{background:var(--sky);color:#0a2540;border-color:var(--sky)}.chip[aria-checked=true] small{color:#0a2540}
 .gate{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));text-align:center;overflow:auto}
 .gate[hidden]{display:none}
 .gate img{width:112px;height:112px;border-radius:26px;box-shadow:0 12px 40px #0008}
@@ -194,9 +198,10 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
   </div>
   <div class="card" id="cryptoCard" style="margin-bottom:14px">
     <div class="row-h"><h2>קריפטו</h2><span class="muted" id="cryptoSum"></span></div>
-    <p class="muted">בחר מטבע והזן כמה יש לך ממנו – המחיר והשווי בשקלים יתעדכנו לבד.</p>
+    <p class="muted">1. לחץ על המטבע שיש לך &nbsp; 2. הזן כמה יש לך &nbsp; 3. "הוסף לתיק" – המחיר והשווי בשקלים יתעדכנו לבד.</p>
+    <div class="chips" id="cCoins" role="radiogroup" aria-label="בחר מטבע"></div>
     <div class="set" style="margin-top:8px;align-items:end">
-      <label class="f">מטבע<select id="cCoin"></select></label>
+      
       <label class="f" id="cOtherL" hidden>סימול המטבע<input id="cOther" dir="ltr" placeholder="למשל PEPE"></label>
       <label class="f">כמה יש לי<input type="number" id="cQty" step="any" min="0" placeholder="למשל 0.25"></label>
       <label class="f">מחיר קנייה ממוצע ($, רשות)<input type="number" id="cCost" step="any" min="0"></label>
@@ -530,10 +535,12 @@ addEventListener('visibilitychange',()=>{if(!document.hidden&&kicked&&!busy)refr
 
 /* ---------- crypto quick add ---------- */
 const COINS=[['BTC','ביטקוין'],['ETH','את\'ריום'],['SOL','סולאנה'],['XRP','ריפל'],['BNB','בייננס'],['ADA','קרדנו'],['DOGE','דוג\'קוין'],['TON','טון'],['TRX','טרון'],['AVAX','אבלנץ\''],['DOT','פולקדוט'],['LINK','צ\'יינלינק'],['LTC','לייטקוין'],['MATIC','פוליגון'],['USDT','טת\'ר (USDT)'],['USDC','USDC']];
-$('#cCoin').innerHTML=COINS.map(([k,n])=>`<option value="${k}">${n} · ${k}</option>`).join('')+'<option value="__">מטבע אחר…</option>';
-$('#cCoin').onchange=()=>{$('#cOtherL').hidden=$('#cCoin').value!=='__'};
+let coin='BTC';
+function chips(){$('#cCoins').innerHTML=COINS.concat([['__','מטבע אחר']]).map(([k,n])=>`<button type="button" class="chip" role="radio" data-coin="${k}" aria-checked="${k===coin}">${n}${k!=='__'?`<small>${k}</small>`:''}</button>`).join('');$('#cOtherL').hidden=coin!=='__'}
+chips();
+$('#cCoins').onclick=e=>{const b=e.target.closest('[data-coin]');if(!b)return;coin=b.dataset.coin;chips();(coin==='__'?$('#cOther'):$('#cQty')).focus()};
 $('#cAdd').onclick=()=>{
-  const v=$('#cCoin').value,sym=(v==='__'?$('#cOther').value:v).trim().toUpperCase(),qty=num($('#cQty').value);
+  const v=coin,sym=(v==='__'?$('#cOther').value:v).trim().toUpperCase(),qty=num($('#cQty').value);
   if(!sym){toast('בחר מטבע');return}if(!qty){toast('הזן כמה יש לך');$('#cQty').focus();return}
   const ex=S.inv.find(i=>i.kind==='קריפטו'&&String(i.sym).toUpperCase()===sym);
   if(ex){ex.qty=num(ex.qty)+qty;if($('#cCost').value)ex.cost=num($('#cCost').value);toast('עודכנה הכמות של '+sym)}
