@@ -496,10 +496,10 @@ function gateUI(){
   const go=$('#gGo');go.hidden=true;$('#gIos').hidden=true;$('#gAnd').hidden=true;$('#gCopy').hidden=true;
   if(isIOS){
     if(iosNotSafari){$('#gTxt').textContent='כדי להתקין באייפון צריך לפתוח את הקישור בספארי. העתק את הקישור והדבק אותו בספארי.';$('#gCopy').hidden=false}
-    else{$('#gTxt').textContent='שלושה צעדים קצרים בספארי:';$('#gIos').hidden=false}
+    else{$('#gTxt').textContent='חשוב: הקישור צריך להיות פתוח בספארי עצמו – לא מתוך Claude, וואטסאפ או מייל. אם אין לך "הוסף למסך הבית", העתק את הקישור והדבק בספארי.';$('#gIos').hidden=false;$('#gCopy').hidden=false}
   }else if(instEv){$('#gTxt').textContent='לחיצה אחת והאפליקציה במסך הבית.';go.textContent='התקן עכשיו';go.hidden=false;go.dataset.m='prompt'}
   else if(inWebview){$('#gTxt').textContent='פתחת את הקישור מתוך אפליקציה אחרת. כדי להתקין צריך לפתוח אותו בכרום.';go.textContent='פתח בכרום';go.hidden=false;go.dataset.m='chrome'}
-  else{$('#gTxt').textContent='אם כפתור ההתקנה לא מופיע תוך כמה שניות:';$('#gAnd').hidden=false}
+  else{$('#gTxt').textContent='אם פתחת את הקישור מתוך Claude, וואטסאפ או מייל – לחץ "פתח בכרום" והתקן משם. אם אתה כבר בכרום:';go.textContent='פתח בכרום';go.hidden=false;go.dataset.m='chrome';$('#gAnd').hidden=false}
 }
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();instEv=e;gateUI()});
 addEventListener('appinstalled',()=>{instEv=null;try{localStorage.setItem('fin-inst','1')}catch(e){}gateUI();toast('האפליקציה הותקנה – היא במסך הבית')});
