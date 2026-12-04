@@ -254,7 +254,7 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
       <label class="f" style="flex-direction:row;align-items:center;gap:8px;min-height:44px"><input type="checkbox" id="s-useProxy"> שרת תיווך חיצוני כגיבוי</label>
       <label class="f">מפתח Finnhub (רשות, למניות ארה"ב)<input type="password" id="s-finnhubKey" autocomplete="off" placeholder="לא חובה"></label>
     </div>
-    <p class="muted">איך לרשום סימול: מניות וקרנות סל בארה"ב – <b dir="ltr">AAPL</b>, <b dir="ltr">VOO</b>. בורסת ת"א – הסימול עם <b dir="ltr">.TA</b>, למשל <b dir="ltr">TEVA.TA</b> או מספר נייר <b dir="ltr">1159250.TA</b> (אגורות מומרות לשקלים אוטומטית). קריפטו – <b>BTC</b>, <b>ETH</b>, <b>SOL</b>.<br>מקורות: שער דולר – Frankfurter (הבנק המרכזי האירופי), קריפטו – CoinGecko, מניות – Yahoo Finance (דרך השרת של האפליקציה) או Finnhub. נשלח רק הסימול, לא הכמויות או הסכומים.</p>
+    <p class="muted">איך לרשום סימול: מניות וקרנות סל בארה"ב – <b dir="ltr">AAPL</b>, <b dir="ltr">VOO</b>, <b dir="ltr">BOXX</b> (קרן דמוית כספית). קרן כספית ישראלית שאין לה מחיר באינטרנט – כבה "עדכון אוטומטי" והזן את המחיר ידנית. בורסת ת"א – הסימול עם <b dir="ltr">.TA</b>, למשל <b dir="ltr">TEVA.TA</b> או מספר נייר <b dir="ltr">1159250.TA</b> (אגורות מומרות לשקלים אוטומטית). קריפטו – <b>BTC</b>, <b>ETH</b>, <b>SOL</b>.<br>מקורות: שער דולר – Frankfurter (הבנק המרכזי האירופי), קריפטו – CoinGecko, מניות – Yahoo Finance (דרך השרת של האפליקציה) או Finnhub. נשלח רק הסימול, לא הכמויות או הסכומים.</p>
   </details>
 </section>
 
@@ -295,7 +295,7 @@ const fd=d=>d.toLocaleDateString('he-IL',{day:'numeric',month:'short'});
 const MON=['ינו','פבר','מרץ','אפר','מאי','יוני','יולי','אוג','ספט','אוק','נוב','דצמ'];
 const FREQ=[[1,'חודשי'],[2,'דו-חודשי'],[3,'רבעוני'],[6,'חצי-שנתי'],[12,'שנתי'],[0,'חד-פעמי']];
 const ATYPES=['חיסכון / פיקדון','פנסיה','קרן השתלמות','קופת גמל','נדל"ן','רכב','מזומן','אחר','הלוואה (התחייבות)','משכנתא (התחייבות)','חוב אחר (התחייבות)'];
-const IKINDS=['מניה','קרן סל / ETF','קרן נאמנות','אג"ח','קריפטו','אחר'];
+const IKINDS=['מניה','קרן סל / ETF','קרן נאמנות','קרן כספית','אג"ח','קריפטו','אחר'];
 const tm=t=>{const d=new Date(t);return (d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('he-IL',{day:'numeric',month:'numeric'})+' ')+d.toLocaleTimeString('he-IL',{hour:'2-digit',minute:'2-digit'})};
 const isLiab=t=>t.includes('התחייבות');
 
@@ -650,7 +650,7 @@ Reply with JSON ONLY, no other text, in exactly this shape:
 {"holdings":[{"name":"","symbol":"","kind":"","qty":0,"avg_cost":null,"price":null,"currency":""}],"cash":[{"name":"","amount":0,"currency":""}]}
 Rules:
 - symbol: the ticker as used on Yahoo Finance. US stocks and ETFs: AAPL, VOO. Tel Aviv Stock Exchange: add ".TA" (for example TEVA.TA, or the security number like 1159250.TA). Crypto: BTC, ETH. If the ticker is not shown, give your best guess from the company name.
-- kind: one of "מניה", "קרן סל / ETF", "קרן נאמנות", "אג\"ח", "קריפטו", "אחר".
+- kind: one of "מניה", "קרן סל / ETF", "קרן נאמנות", "קרן כספית", "אג\"ח", "קריפטו", "אחר". Money market funds and cash-like funds (for example BOXX, SGOV, or an Israeli קרן כספית) are "קרן כספית".
 - qty: number of units or shares held, exactly as shown. Never guess a quantity; if it is not visible, skip that row.
 - avg_cost and price: per unit, in the currency shown, or null if not visible. currency: "$" or "₪".
 - cash: only cash or available-balance rows, with their currency ("$" or "₪"). Do not include the total account value.
