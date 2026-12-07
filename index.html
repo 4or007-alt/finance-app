@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5cmtJjDI3+RX0a14XR+7nFf9Br72m+kKPzeYTw8I1UQ=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-pdPatET2FHht6QyaLFsxS6xhjC3vmqQ8GSWQzkuA+yU=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ניהול פיננסי אישי</title>
 <meta name="theme-color" content="#0a2540">
@@ -248,7 +248,6 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
   </div>
   <details class="card" id="syncCard" style="margin-top:20px"><summary style="min-height:44px"><b>סנכרון בין מכשירים</b>&nbsp;<span class="muted" id="syncStatus"></span></summary>
     <p class="muted" id="syncTxt" style="margin:8px 0"></p>
-    <label class="f" id="syncIdL">Google Client ID<input type="text" id="syncId" dir="ltr" autocomplete="off" placeholder="123456-abc.apps.googleusercontent.com"></label>
     <div class="row-h" style="margin-top:8px"><button class="pri" id="syncIn">התחבר עם Google</button><button id="syncOut" hidden>התנתק</button></div>
   </details>
   <details class="card" id="liveCard" style="margin-top:20px"><summary style="min-height:44px"><b>הגדרות עדכון מחירים</b>&nbsp;<span class="muted" id="liveStatus2"></span></summary>
@@ -271,6 +270,22 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
   <div class="btns"><button id="impBtn">שחזר</button></div>
 </details>
 </div></main>
+<div class="gate" id="lgate" hidden style="z-index:19">
+  <img src="icons/icon-192.png" alt="">
+  <h2>ניהול פיננסי</h2>
+  <p>התחבר עם חשבון Google כדי שהנתונים שלך יהיו זהים בטלפון ובמחשב.</p>
+  <button class="pri big" id="lgBtn">התחבר עם Google</button>
+  <p id="lgMsg" class="muted" aria-live="polite"></p>
+  <button class="skip" id="lgSkip">המשך בלי התחברות</button>
+</div>
+<div class="gate" id="conf" hidden style="z-index:25">
+  <h2>איזה נתונים לשמור?</h2>
+  <p>יש נתונים שונים בענן ובמכשיר הזה.</p>
+  <p><b>בענן:</b> <span id="cfCloud"></span></p>
+  <p><b>במכשיר הזה:</b> <span id="cfLocal"></span></p>
+  <button class="pri big" id="cfUse">השתמש בנתוני הענן (יחליפו את אלה שבמכשיר)</button>
+  <button class="big" id="cfUp">העלה את נתוני המכשיר הזה לענן</button>
+</div>
 <div class="gate" id="gate" hidden>
   <img src="icons/icon-192.png" alt="">
   <h2>התקנת האפליקציה</h2>
@@ -480,7 +495,7 @@ function all(){for(const k of['bills','goals','assets','inv','cash'])list(k);der
 /* ---------- persistence ---------- */
 let db=null,ref=null,saving=false,pending=false,timer;
 const saveEl=$('#save');
-function markDirty(keep){S.updatedAt=Date.now();if(!keep){S.sample=false;$('#sampleNote').hidden=true}try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}clearTimeout(timer);timer=setTimeout(flush,900);saveEl.textContent=ref||acct?'שומר…':'נשמר בדפדפן זה'}
+function markDirty(keep){if(!keep){S.updatedAt=Date.now();S.sample=false;$('#sampleNote').hidden=true}try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}clearTimeout(timer);timer=setTimeout(flush,900);saveEl.textContent=ref||acct?'שומר…':'נשמר בדפדפן זה'}
 async function flush(){
   if(acct){push();return}
   if(!ref)return;if(saving){pending=true;return}
@@ -502,19 +517,22 @@ async function flush(){
   kick();
 })();
 
-/* ---------- cross-device sync (Google Drive hidden app folder, no server) ---------- */
-let acct=null,syncing=false,again=false,gTok=null,gExp=0,gClient=null,fileId=null;
+/* ---------- Google sign-in + automatic sync (Drive hidden app folder, no server) ---------- */
+let acct=false,syncing=false,again=false,gTok=null,gExp=0,fileId=null,asked=false;
 const GSC='https://www.googleapis.com/auth/drive.appdata',DAPI='https://www.googleapis.com/drive/v3/files',FNAME='finance-data.json';
 const gcid=()=>localStorage.getItem('fin-gcid')||'763488404794-9cesf8bft2vefhkrf3tje500t7stggj9.apps.googleusercontent.com';
-function syncUI(msg){const on=!!acct;$('#syncStatus').textContent=on?'מחובר':'';$('#syncOut').hidden=!on;$('#syncIn').hidden=on;$('#syncIdL').hidden=on;
-  $('#syncTxt').textContent=msg||(on?'מחובר ל-Google Drive. הנתונים מסתנכרנים אוטומטית בין כל המכשירים שמחוברים לאותו חשבון.':'התחבר עם Google כדי שהנתונים יהיו זהים בטלפון ובמחשב. הנתונים נשמרים בתיקייה פרטית באפליקציה בדרייב שלך.')}
+const lastSync=()=>+localStorage.getItem('fin-last')||0,setLast=n=>{try{localStorage.setItem('fin-last',String(n||0))}catch(e){}};
+const isErr=m=>m==='auth'||/popup|access_denied|interaction|immediate|user_logged_out/.test(m||'');
+function showGate(msg){if(acct||sessionStorage.getItem('fin-lskip'))return;$('#lgate').hidden=false;$('#lgMsg').textContent=msg||''}
+function syncUI(msg){const on=acct;$('#syncStatus').textContent=on?'מחובר':'';$('#syncOut').hidden=!on;$('#syncIn').hidden=on;if(on)$('#lgate').hidden=true;
+  $('#syncTxt').textContent=msg||(on?'מחובר ל-Google Drive. הנתונים מסתנכרנים אוטומטית בין כל המכשירים שמחוברים לאותו חשבון.':'התחבר עם Google כדי שהנתונים יהיו זהים בטלפון ובמחשב.')}
 function adopt(d){S={...empty(),...d,settings:{...empty().settings,...d.settings,finnhubKey:S.settings.finnhubKey||''}};fixS();try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}all();cLiveUI()}
 function loadGsi(){return new Promise((res,rej)=>{if(window.google?.accounts?.oauth2)return res();const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;sc.onload=res;sc.onerror=()=>rej(new Error('gsi'));document.head.appendChild(sc)})}
 function token(interactive){
   if(gTok&&Date.now()<gExp-60000)return Promise.resolve(gTok);
   return loadGsi().then(()=>new Promise((res,rej)=>{
-    gClient=google.accounts.oauth2.initTokenClient({client_id:gcid(),scope:GSC,callback:r=>{if(r.error||!r.access_token)return rej(new Error(r.error||'auth'));gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;res(gTok)},error_callback:e=>rej(new Error(e.type||'auth'))});
-    gClient.requestAccessToken({prompt:interactive?'select_account':''})}))
+    const c=google.accounts.oauth2.initTokenClient({client_id:gcid(),scope:GSC,callback:r=>{if(r.error||!r.access_token)return rej(new Error(r.error||'auth'));gTok=r.access_token;gExp=Date.now()+(+r.expires_in||3600)*1000;res(gTok)},error_callback:e=>rej(new Error(e.type||'auth'))});
+    c.requestAccessToken({prompt:interactive?'select_account':''})}))
 }
 async function gf(url,o={},interactive){
   const t=await token(interactive);const r=await fetch(url,{...o,headers:{...(o.headers||{}),Authorization:'Bearer '+t}});
@@ -527,40 +545,61 @@ async function readRemote(){const id=await findFile();if(!id)return null;try{ret
 async function writeRemote(){
   if(!S.updatedAt){S.updatedAt=Date.now();try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}}
   const body=JSON.stringify(bk());let id=await findFile();
-  if(id){await gf('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'content-type':'application/json'},body});return}
-  const bd='fin'+Math.random().toString(36).slice(2),meta=JSON.stringify({name:FNAME,parents:['appDataFolder']});
-  const r=await(await gf('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'content-type':'multipart/related; boundary='+bd},body:'--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+meta+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--'})).json();
-  fileId=r.id}
-function syncErr(e){const m=e.message||'';if(m==='auth'||/popup|access_denied|interaction/.test(m))return authLost();const h=/http 403/.test(m)?' (כנראה Google Drive API לא מופעל בפרויקט, או שהמייל לא ב-Test users)':/http 401/.test(m)?' (ההרשאה נדחתה)':'';syncUI('הסנכרון נכשל: '+m+h);saveEl.textContent='הסנכרון נכשל – הנתונים נשמרו בדפדפן'}
-function authLost(){acct=null;syncUI('צריך להתחבר מחדש ל-Google.')}
-async function push(){
-  if(!acct)return;if(syncing){again=true;return}syncing=true;
-  try{
-    const d=await readRemote();
-    if(d&&d.settings&&(d.updatedAt||0)>(S.updatedAt||0)){adopt(d);saveEl.textContent='עודכן ממכשיר אחר ✓'}
-    else{await writeRemote();saveEl.textContent='נשמר וסונכרן ✓'}
-  }catch(e){syncErr(e)}
-  syncing=false;if(again){again=false;push()}
-}
+  if(id){await gf('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'content-type':'application/json'},body})}
+  else{const bd='fin'+Math.random().toString(36).slice(2),meta=JSON.stringify({name:FNAME,parents:['appDataFolder']});
+    const r=await(await gf('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'content-type':'multipart/related; boundary='+bd},body:'--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+meta+'\r\n--'+bd+'\r\nContent-Type: application/json\r\n\r\n'+body+'\r\n--'+bd+'--'})).json();
+    fileId=r.id}
+  setLast(S.updatedAt)}
+function brief(d){const n=k=>(d[k]||[]).length;const t=d.updatedAt?new Date(d.updatedAt).toLocaleString('he-IL',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'}):'לא ידוע';return n('inv')+' השקעות, '+n('bills')+' חיובים, '+n('assets')+' נכסים · עודכן '+t}
+const hasData=d=>d&&!d.sample&&((d.inv||[]).length||(d.bills||[]).length||(d.assets||[]).length||(d.goals||[]).length||(d.cash||[]).length||+(d.settings&&d.settings.balance));
+function ask(remote){return new Promise(res=>{
+  $('#cfCloud').textContent=brief(remote);$('#cfLocal').textContent=brief(S);$('#conf').hidden=false;
+  $('#cfUse').onclick=()=>{$('#conf').hidden=true;res('remote')};$('#cfUp').onclick=()=>{$('#conf').hidden=true;res('local')}})}
+function done(msg){syncUI();saveEl.textContent=msg||'סונכרן ✓'}
+function fail(e){const m=e.message||'';if(isErr(m)){acct=false;syncUI('צריך להתחבר מחדש ל-Google.');showGate('צריך להתחבר מחדש כדי להמשיך לסנכרן.');return}
+  const h=/http 403/.test(m)?' (כנראה Google Drive API לא מופעל בפרויקט, או שהמייל לא ב-Test users)':'';syncUI('הסנכרון נכשל: '+m+h);saveEl.textContent='הסנכרון נכשל – הנתונים נשמרו בדפדפן'}
+// סנכרון מלא: משווה בין המכשיר לענן, ושואל רק כשיש התנגשות אמיתית
 async function pull(first){
-  if(!acct||syncing)return;syncing=true;
+  if(!acct||syncing||asked)return;syncing=true;
   try{
     const d=await readRemote();
-    if(!d||!d.settings)await writeRemote();
-    else{const mine=S.updatedAt||0,theirs=d.updatedAt||0;
-      if(first||theirs>mine||(S.sample&&!d.sample)){adopt(d);saveEl.textContent='עודכן ממכשיר אחר ✓'}else if(mine>theirs)await writeRemote()}
-  }catch(e){syncErr(e)}
+    if(!d||!d.settings){await writeRemote();done('הועלה לענן ✓')}
+    else{
+      const mine=S.updatedAt||0,theirs=d.updatedAt||0,last=lastSync();
+      const localChanged=mine>last&&hasData(S),remoteChanged=theirs!==last;
+      if(theirs===mine&&!first){setLast(theirs);done()}
+      else if(!hasData(S)||S.sample){adopt(d);setLast(theirs);done('עודכן מהענן ✓')}
+      else if(!localChanged&&remoteChanged){adopt(d);setLast(theirs);done('עודכן ממכשיר אחר ✓')}
+      else if(localChanged&&!remoteChanged&&!first){await writeRemote();done()}
+      else{asked=true;const c=await ask(d);asked=false;
+        if(c==='remote'){adopt(d);setLast(theirs);done('עודכן מהענן ✓')}else{S.updatedAt=Date.now();await writeRemote();done('הועלה לענן ✓')}}
+    }
+  }catch(e){asked=false;fail(e)}
   syncing=false;if(again){again=false;push()}
 }
-$('#syncId').value=gcid();
-$('#syncIn').onclick=async()=>{
-  const id=$('#syncId').value.trim();if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(id)){syncUI('הדבק Client ID תקין של Google (נגמר ב-apps.googleusercontent.com).');return}
-  localStorage.setItem('fin-gcid',id);gTok=null;
-  try{await token(true);acct=true;localStorage.setItem('fin-gon','1');syncUI('מתחבר…');await pull(true);if(acct&&!/נכשל/.test($('#syncTxt').textContent))syncUI('מחובר וסונכרן ✓ '+new Date().toLocaleTimeString('he-IL'))}catch(e){syncUI('ההתחברות נכשלה או בוטלה: '+(e.message||''))}
-};
-$('#syncOut').onclick=()=>{if(gTok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;acct=null;fileId=null;localStorage.removeItem('fin-gon');syncUI();saveEl.textContent='נשמר בדפדפן זה'};
-if(localStorage.getItem('fin-gon')&&gcid()){acct=true;syncUI('מתחבר…');pull().then(()=>{if(acct)syncUI()})}else syncUI();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&acct)pull()});
+async function push(){
+  if(!acct)return;if(syncing||asked){again=true;return}syncing=true;
+  try{const d=await readRemote();
+    if(d&&d.settings&&(d.updatedAt||0)!==lastSync()&&(d.updatedAt||0)>(S.updatedAt||0)){syncing=false;return pull()}
+    await writeRemote();done()}
+  catch(e){fail(e)}
+  syncing=false;if(again){again=false;push()}
+}
+async function signIn(){
+  try{await token(true);acct=true;localStorage.setItem('fin-gon','1');$('#lgate').hidden=true;syncUI('מתחבר…');await pull(!localStorage.getItem('fin-linked'));try{localStorage.setItem('fin-linked','1')}catch(e){}}
+  catch(e){syncUI('ההתחברות נכשלה או בוטלה: '+(e.message||''));showGate('ההתחברות נכשלה או בוטלה. נסה שוב.')}
+}
+$('#syncIn').onclick=signIn;$('#lgBtn').onclick=signIn;
+$('#lgSkip').onclick=()=>{try{sessionStorage.setItem('fin-lskip','1')}catch(e){}$('#lgate').hidden=true};
+$('#syncOut').onclick=()=>{if(gTok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;acct=false;fileId=null;localStorage.removeItem('fin-gon');localStorage.removeItem('fin-linked');setLast(0);syncUI();saveEl.textContent='נשמר בדפדפן זה'};
+// בפתיחה: אם כבר התחברת בעבר מנסים להתחבר בשקט; אם לא מצליח מוצג מסך הכניסה
+(async()=>{
+  if(!localStorage.getItem('fin-gon')){syncUI();showGate();return}
+  syncUI('מתחבר…');
+  try{await token(false);acct=true;await pull(false)}catch(e){acct=false;syncUI('צריך להתחבר מחדש ל-Google.');showGate('התחבר כדי להמשיך (פעם אחת בכל פתיחה).')}
+})();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&acct)pull(false)});
+setInterval(()=>{if(acct&&!document.hidden)pull(false)},120000);
 
 /* ---------- events ---------- */
 document.addEventListener('input',e=>{
