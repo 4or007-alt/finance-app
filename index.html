@@ -2,6 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ho3sNPtacUlxXPzmudYT9y3SBx2fI9vHWFb5tAj2UQk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ניהול פיננסי אישי</title>
 <meta name="theme-color" content="#0a2540">
@@ -332,7 +333,7 @@ const empty=()=>({v:1,settings:{balance:0,income:0,incomeDay:10,buffer:1000,usd:
 let S;
 try{S=JSON.parse(localStorage.getItem('fin-state')||'null')}catch(e){}
 if(!S||!S.settings)S=empty();
-const fixS=()=>{S.cash??=[];S.settings={autoUsd:true,useProxy:true,finnhubKey:'',...S.settings};S.inv.forEach(i=>{i.kind??=IKINDS[1];i.auto??=true})};fixS();
+const fixS=()=>{if(!S||typeof S!=='object')S=empty();S.settings=(S.settings&&typeof S.settings==='object')?S.settings:{};for(const k of['bills','goals','assets','inv','cash']){S[k]=(Array.isArray(S[k])?S[k]:[]).filter(x=>x&&typeof x==='object'&&!Array.isArray(x));const seen=new Set();for(const x of S[k]){let id=String(x.id??'').replace(/[^A-Za-z0-9_-]/g,'').slice(0,40);if(!id||seen.has(id))id=uid();seen.add(id);x.id=id}}S.cash??=[];S.settings={autoUsd:true,useProxy:true,finnhubKey:'',...S.settings};S.inv.forEach(i=>{i.kind??=IKINDS[1];i.auto??=true})};fixS();
 
 /* ---------- calculations ---------- */
 function occ(b,from,to){
@@ -414,7 +415,7 @@ const ro=new ResizeObserver(()=>lastP&&chart(lastP));ro.observe($('#fig'));
 const opt=(arr,v)=>arr.map(o=>{const[val,l]=Array.isArray(o)?o:[o,o];return`<option value="${esc(val)}"${String(val)===String(v)?' selected':''}>${esc(l)}</option>`}).join('');
 const fld=(k,l,v,t='text',x='')=>`<label class="f">${l}<input data-k="${k}" type="${t}" value="${esc(v)}" ${t==='number'?'step="any"':''} ${x}></label>`;
 const sel=(k,l,arr,v)=>`<label class="f">${l}<select data-k="${k}">${opt(arr,v)}</select></label>`;
-const calc=(id,l)=>`<div class="calc">${l}<b data-c="${id}"></b></div>`;
+const calc=(id,l)=>`<div class="calc">${l}<b data-c="${esc(id)}"></b></div>`;
 const del='<button class="x" data-del aria-label="מחק">×</button>';
 const ROW={
  bills:b=>fld('name','שם החיוב',b.name)+fld('amount','סכום (₪)',b.amount,'number')+sel('freq','תדירות',FREQ.filter(f=>f[0]),b.freq)+fld('next','תאריך חיוב הבא',b.next,'date')+fld('cat','קטגוריה',b.cat)+calc(b.id,'ממוצע לחודש')+del,
@@ -517,16 +518,17 @@ $('#toastB').onclick=()=>{if(!undo)return;S[undo.k].splice(undo.i,0,undo.o);list
 function twice(btn,fn){let armed=false,t0;btn.onclick=()=>{if(!armed){armed=true;const o=btn.textContent;btn.textContent='בטוח? לחץ שוב';t0=setTimeout(()=>{armed=false;btn.textContent=o},3000);return}clearTimeout(t0);armed=false;fn()}}
 twice($('#resetBtn'),()=>{S=empty();fixS();all();markDirty();$('#resetBtn').textContent='התחל מאפס';toast('הנתונים אופסו')});
 twice($('#sampleBtn'),()=>{S=sample();fixS();all();markDirty();S.sample=true;$('#sampleNote').hidden=false;$('#sampleBtn').textContent='טען נתוני דוגמה';toast('נטענו נתוני דוגמה')});
-$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(S,null,1));toast('הגיבוי הועתק – שמור אותו בפתק או בקובץ')}catch(e){$('#impTxt').value=JSON.stringify(S,null,1);toast('ההעתקה נחסמה – הגיבוי מוצג בתיבה, העתק ידנית')}};
+const bk=()=>{const o=JSON.parse(JSON.stringify(S));if(o.settings)delete o.settings.finnhubKey;return o};
+$('#copyBtn').onclick=async()=>{try{await navigator.clipboard.writeText(JSON.stringify(bk(),null,1));toast('הגיבוי הועתק – שמור אותו בפתק או בקובץ')}catch(e){$('#impTxt').value=JSON.stringify(bk(),null,1);toast('ההעתקה נחסמה – הגיבוי מוצג בתיבה, העתק ידנית')}};
 $('#impBtn').onclick=()=>{try{const v=JSON.parse($('#impTxt').value);if(!v.settings||!Array.isArray(v.bills))throw 0;S={...empty(),...v};fixS();for(const k of['bills','goals','assets','inv','cash'])S[k]=(S[k]||[]).map(x=>({...x,id:String(x.id||uid())}));all();markDirty();toast('הנתונים שוחזרו')}catch(e){toast('הגיבוי לא תקין')}};
 
 /* ---------- live prices ---------- */
 const CG={BTC:'bitcoin',ETH:'ethereum',SOL:'solana',XRP:'ripple',ADA:'cardano',DOGE:'dogecoin',BNB:'binancecoin',USDT:'tether',USDC:'usd-coin',DOT:'polkadot',AVAX:'avalanche-2',LTC:'litecoin',LINK:'chainlink',MATIC:'matic-network',TRX:'tron',TON:'the-open-network'};
 const PROX=[u=>'https://corsproxy.io/?url='+encodeURIComponent(u),u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)];
 async function getJSON(u,ms=9000){const c=new AbortController(),t=setTimeout(()=>c.abort(),ms);try{const r=await fetch(u,{signal:c.signal});if(!r.ok)throw new Error('HTTP '+r.status);return await r.json()}finally{clearTimeout(t)}}
-async function viaAny(u){try{return await getJSON(u)}catch(e){if(!S.settings.useProxy)throw e;for(const p of PROX){try{return await getJSON(p(u))}catch(x){}}throw e}}
+async function viaAny(u){if(!S.settings.useProxy)throw new TypeError('no direct access');for(const p of PROX){try{return await getJSON(p(u))}catch(x){}}throw new TypeError('proxy unavailable')}
 async function fxRate(){
-  try{const j=await getJSON('https://api.frankfurter.app/latest?from=USD&to=ILS');if(j.rates?.ILS)return{v:j.rates.ILS,src:'Frankfurter'}}catch(e){}
+  try{const j=await getJSON('https://api.frankfurter.app/latest?from=USD&to=ILS');if(j.rates?.ILS>0&&isFinite(j.rates.ILS))return{v:j.rates.ILS,src:'Frankfurter'}}catch(e){}
   const j=await getJSON('https://open.er-api.com/v6/latest/USD');if(j.rates?.ILS)return{v:j.rates.ILS,src:'ExchangeRate-API'};throw new Error('no rate');
 }
 async function quote(i){
@@ -549,7 +551,7 @@ async function refreshLive(){
   if(S.settings.autoUsd){try{const r=await fxRate();S.settings.usd=+r.v.toFixed(4);S.settings.usdUpd=Date.now();S.settings.usdSrc=r.src;ok++}catch(e){bad++}}
   const cres=await refreshCrypto();ok+=cres.ok;bad+=cres.bad;
   const items=S.inv.filter(i=>i.auto!==false&&String(i.sym||'').trim()&&i.kind!=='קריפטו');
-  await Promise.all(items.map(async i=>{try{const q=await quote(i);i.price=+q.p.toPrecision(8);if(q.cur)i.cur=q.cur;i.upd=Date.now();i.src=q.src;delete i.err;ok++}catch(e){i.err=e.name==='AbortError'?'אין תגובה מהמקור':e instanceof TypeError?'אין חיבור למקור':(e.message||'שגיאה');bad++}}));
+  await Promise.all(items.map(async i=>{try{const q=await quote(i);if(!(q.p>0)||!isFinite(q.p))throw new Error('מחיר לא תקין');i.price=+q.p.toPrecision(8);if(q.cur)i.cur=q.cur;i.upd=Date.now();i.src=q.src;delete i.err;ok++}catch(e){i.err=e.name==='AbortError'?'אין תגובה מהמקור':e instanceof TypeError?'אין חיבור למקור':(e.message||'שגיאה');bad++}}));
   list('inv');derived();if(ok)markDirty(true);
   const now=tm(Date.now());
   st.textContent=!ok&&bad?'לא ניתן להגיע למקורות המידע. בגרסה שפתוחה בתוך Claude החיבור לאתרים חיצוניים חסום – פתח את קובץ האפליקציה שהורדת. המחירים הידניים ממשיכים לעבוד.':bad?`עודכן ב-${now}: ${ok} הצליחו, ${bad} נכשלו (בדוק את הסימול). מתעדכן שוב כל 15 דקות.`:`הכול עודכן ב-${now}. מתעדכן שוב כל 15 דקות.`;
@@ -592,7 +594,7 @@ $('#instBtn').onclick=askInstall;
 $('#gCopy').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);$('#gCopy').textContent='הקישור הועתק ✓'}catch(e){$('#gCopy').textContent=location.href}};
 $('#gSkip').onclick=()=>{try{sessionStorage.setItem('fin-skip','1')}catch(e){}gateUI()};
 gateUI();
-if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 addEventListener('visibilitychange',()=>{if(!document.hidden&&kicked&&!busy)refreshLive()});
 
 
@@ -617,7 +619,7 @@ async function refreshCrypto(){
     for(const i of cr)await cgId(i);
     const ids=[...new Set(cr.map(i=>i.cgid).filter(Boolean))];
     const j=ids.length?await getJSON('https://api.coingecko.com/api/v3/simple/price?ids='+encodeURIComponent(ids.join(','))+'&vs_currencies=usd&include_24hr_change=true'):{};
-    for(const i of cr){const d=j[i.cgid];if(d?.usd!=null){i.price=+d.usd.toPrecision(8);i.cur='$';i.chg24=d.usd_24h_change;i.upd=Date.now();i.src='CoinGecko';delete i.err;ok++}else{i.err='מטבע לא נמצא';bad++}}
+    for(const i of cr){const d=j[i.cgid];if(d?.usd>0&&isFinite(d.usd)){i.price=+d.usd.toPrecision(8);i.cur='$';i.chg24=d.usd_24h_change;i.upd=Date.now();i.src='CoinGecko';delete i.err;ok++}else{i.err='מטבע לא נמצא';bad++}}
     cLast=Date.now();
   }catch(e){for(const i of cr)i.err=e.name==='AbortError'?'אין תגובה מהמקור':'אין חיבור למקור';bad=cr.length}
   cBusy=false;
