@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-Ho3sNPtacUlxXPzmudYT9y3SBx2fI9vHWFb5tAj2UQk='; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-kSKUqHDMpJ6zc+jTtddAwsQuA6XY7LSxUN3gTpnpKzk=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ניהול פיננסי אישי</title>
 <meta name="theme-color" content="#0a2540">
@@ -246,6 +246,11 @@ textarea{width:100%;min-height:120px;font:13px/1.4 monospace;background:var(--bg
     <div class="list assets" id="l-assets"></div>
     <h3 style="margin:18px 0 8px;font-size:16px;font-weight:600">הרכב השווי</h3><div class="bars" id="assetBars"></div>
   </div>
+  <details class="card" id="syncCard" style="margin-top:20px" hidden><summary style="min-height:44px"><b>סנכרון בין מכשירים</b>&nbsp;<span class="muted" id="syncStatus"></span></summary>
+    <p class="muted" id="syncTxt" style="margin:8px 0">התחבר עם Google כדי שהנתונים יהיו זהים בטלפון ובמחשב.</p>
+    <div id="gBtn"></div>
+    <button id="syncOut" hidden>התנתק</button>
+  </details>
   <details class="card" id="liveCard" style="margin-top:20px"><summary style="min-height:44px"><b>הגדרות עדכון מחירים</b>&nbsp;<span class="muted" id="liveStatus2"></span></summary>
     <div class="row-h"><h2>מחירים ושער דולר בזמן אמת</h2><button class="pri" id="liveBtn">עדכן עכשיו</button></div>
     <p class="muted" id="fxNote" style="margin:0"></p>
@@ -475,8 +480,9 @@ function all(){for(const k of['bills','goals','assets','inv','cash'])list(k);der
 /* ---------- persistence ---------- */
 let db=null,ref=null,saving=false,pending=false,timer;
 const saveEl=$('#save');
-function markDirty(keep){if(!keep){S.sample=false;$('#sampleNote').hidden=true}try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}clearTimeout(timer);timer=setTimeout(flush,900);saveEl.textContent=ref?'שומר…':'נשמר בדפדפן זה'}
+function markDirty(keep){S.updatedAt=Date.now();if(!keep){S.sample=false;$('#sampleNote').hidden=true}try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}clearTimeout(timer);timer=setTimeout(flush,900);saveEl.textContent=ref||acct?'שומר…':'נשמר בדפדפן זה'}
 async function flush(){
+  if(acct){push();return}
   if(!ref)return;if(saving){pending=true;return}
   saving=true;try{await ref.set(JSON.parse(JSON.stringify(S)));saveEl.textContent='נשמר בחשבון ✓'}catch(e){saveEl.textContent='השמירה נכשלה – הנתונים נשמרו בדפדפן'}
   saving=false;if(pending){pending=false;flush()}
@@ -494,6 +500,55 @@ async function flush(){
     saveEl.textContent='נשמר בחשבון ✓';
   }catch(e){saveEl.textContent='נשמר בדפדפן זה בלבד'}
   kick();
+})();
+
+/* ---------- cross-device sync (Google sign-in, own backend) ---------- */
+let acct=null,srev=+localStorage.getItem('fin-rev')||0,syncing=false,again=false;
+const setRev=n=>{srev=n;try{localStorage.setItem('fin-rev',String(n))}catch(e){}};
+const api=(a,o)=>fetch('/api/account?a='+a,{credentials:'same-origin',...o}).then(async r=>({st:r.status,j:await r.json().catch(()=>({}))}));
+const post=(a,b)=>api(a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b||{})});
+function syncUI(msg){const on=!!acct;$('#syncStatus').textContent=on?acct:'';$('#syncOut').hidden=!on;$('#gBtn').hidden=on;$('#syncTxt').textContent=msg||(on?'מחובר. הנתונים מסתנכרנים אוטומטית בין כל המכשירים שמחוברים לאותו חשבון.':'התחבר עם Google כדי שהנתונים יהיו זהים בטלפון ובמחשב.')}
+function adopt(d){S=d;fixS();try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}all();cLiveUI()}
+async function push(){
+  if(!acct)return;if(syncing){again=true;return}syncing=true;
+  try{
+    for(let i=0;i<3;i++){
+      const r=await post('put',{rev:srev,data:bk()});
+      if(r.st===200){setRev(r.j.rev);saveEl.textContent='נשמר וסונכרן ✓';break}
+      if(r.st===409){setRev(r.j.rev);const d=r.j.data;if((d.updatedAt||0)>(S.updatedAt||0)){adopt(d);saveEl.textContent='עודכן ממכשיר אחר ✓';break}continue}
+      if(r.st===401){acct=null;syncUI('ההתחברות פגה. התחבר שוב.');break}
+      saveEl.textContent='הסנכרון נכשל – הנתונים נשמרו בדפדפן';break}
+  }catch(e){saveEl.textContent='אין חיבור – הנתונים נשמרו בדפדפן'}
+  syncing=false;if(again){again=false;push()}
+}
+async function pull(){
+  if(!acct)return;
+  try{
+    const r=await api('get');if(r.st===401){acct=null;syncUI('ההתחברות פגה. התחבר שוב.');return}
+    if(r.st!==200)return;const d=r.j.data;
+    if(!d){push();return}
+    const mine=S.updatedAt||0,theirs=d.updatedAt||0;
+    if(r.j.rev===srev&&mine>=theirs)return;
+    setRev(r.j.rev);
+    if(theirs>mine||S.sample){adopt({...empty(),...d,settings:{...empty().settings,...d.settings,finnhubKey:S.settings.finnhubKey||''}});saveEl.textContent='עודכן ממכשיר אחר ✓'}else push();
+  }catch(e){}
+}
+async function onCred(resp){
+  const r=await post('login',{credential:resp.credential});
+  if(r.st!==200){syncUI(r.st===403?'החשבון הזה לא מורשה.':'ההתחברות נכשלה.');return}
+  acct=r.j.email;syncUI();await pull();
+}
+(async()=>{
+  try{
+    const c=await api('cfg');const id=c.j&&c.j.clientId;if(!id)return;
+    $('#syncCard').hidden=false;
+    const m=await api('me');if(m.j.user){acct=m.j.user.email;syncUI();pull()}else syncUI();
+    const sc=document.createElement('script');sc.src='https://accounts.google.com/gsi/client';sc.async=true;
+    sc.onload=()=>{google.accounts.id.initialize({client_id:id,callback:onCred,use_fedcm_for_prompt:true});google.accounts.id.renderButton($('#gBtn'),{theme:'filled_black',size:'large',text:'signin_with',locale:'he'})};
+    document.head.appendChild(sc);
+    $('#syncOut').onclick=async()=>{await post('logout');acct=null;setRev(0);syncUI();saveEl.textContent='נשמר בדפדפן זה'};
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+  }catch(e){}
 })();
 
 /* ---------- events ---------- */
