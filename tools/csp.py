@@ -11,7 +11,7 @@ assert len(scripts)==1,'expected exactly one inline script, found %d'%len(script
 h=base64.b64encode(hashlib.sha256(scripts[0].encode('utf-8')).digest()).decode()
 csp=("default-src 'none'; script-src 'sha256-%s' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; "
  "font-src https://fonts.gstatic.com; img-src 'self' data: blob:; "
- "connect-src 'self' https://accounts.google.com/gsi/ https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; "
+ "connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; "
  "manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'")%h
 tag='<meta http-equiv="Content-Security-Policy" content="%s">\n'%csp
 s=s.replace('<meta charset="utf-8">\n','<meta charset="utf-8">\n'+tag,1)
