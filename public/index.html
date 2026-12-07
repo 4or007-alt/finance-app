@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-N7X3lJqIUOvKhaJ9rOy9id0iBiLm4BNId6KD7Ku8ChU=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-prQZFB+owK9K6m8s0sXu0mVKfxuznM1ZrWWM02qJCHI=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ניהול פיננסי אישי</title>
 <meta name="theme-color" content="#0a2540">
@@ -523,12 +523,13 @@ async function flush(){
 let acct=false,syncing=false,again=false,gTok=null,gExp=0,fileId=null,asked=false;
 const GSC='https://www.googleapis.com/auth/drive.appdata',DAPI='https://www.googleapis.com/drive/v3/files',FNAME='finance-data.json';
 const gcid=()=>localStorage.getItem('fin-gcid')||'763488404794-9cesf8bft2vefhkrf3tje500t7stggj9.apps.googleusercontent.com';
-const APPV='18',slog=[];function lg(m){slog.unshift(new Date().toLocaleTimeString('he-IL')+' '+m);slog.length=Math.min(slog.length,8);const e=$('#syncLog');if(e)e.textContent='גרסה '+APPV+'\n'+slog.join('\n')}
+const APPV='19',slog=[];function lg(m){slog.unshift(new Date().toLocaleTimeString('he-IL')+' '+m);slog.length=Math.min(slog.length,8);const e=$('#syncLog');if(e)e.textContent='גרסה '+APPV+'\n'+slog.join('\n')}
 try{const o=JSON.parse(localStorage.getItem('fin-gtok')||'null');if(o&&o.exp>Date.now()+60000){gTok=o.t;gExp=o.exp}}catch(e){}
 const lastSync=()=>+localStorage.getItem('fin-last')||0,setLast=n=>{try{localStorage.setItem('fin-last',String(n||0))}catch(e){}};
 const isErr=m=>m==='auth'||/popup|access_denied|interaction|immediate|user_logged_out/.test(m||'');
 function showGate(msg){if(acct||sessionStorage.getItem('fin-lskip'))return;$('#lgate').hidden=false;$('#lgMsg').textContent=msg||''}
-function bar(on){const e=$('#syncBar');if(e)e.hidden=!on}
+let renewArmed=false;
+function bar(on){const e=$('#syncBar');if(e)e.hidden=!on;if(on&&!renewArmed&&localStorage.getItem('fin-gon')){renewArmed=true;const h=()=>{removeEventListener('pointerdown',h,true);removeEventListener('keydown',h,true);renewArmed=false;if(!acct&&!syncing)signIn(true)};addEventListener('pointerdown',h,true);addEventListener('keydown',h,true)}}
 function syncUI(msg){if(acct)bar(false);const on=acct;$('#syncStatus').textContent=on?'מחובר':'';$('#syncOut').hidden=!on;$('#syncNow').hidden=!on;$('#syncIn').hidden=on;if(on)$('#lgate').hidden=true;
   $('#syncTxt').textContent=msg||(on?'מחובר ל-Google Drive. הנתונים מסתנכרנים אוטומטית בין כל המכשירים שמחוברים לאותו חשבון.':'התחבר עם Google כדי שהנתונים יהיו זהים בטלפון ובמחשב.')}
 function adopt(d){lg('נטענו נתונים מ-Drive');S={...empty(),...d,settings:{...empty().settings,...d.settings,finnhubKey:S.settings.finnhubKey||''}};fixS();try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}all();cLiveUI()}
@@ -595,11 +596,11 @@ async function push(){
   catch(e){fail(e)}
   syncing=false;if(again){again=false;push()}
 }
-async function signIn(){
+async function signIn(quiet){
   try{bar(false);await token(true);acct=true;localStorage.setItem('fin-gon','1');$('#lgate').hidden=true;syncUI('מתחבר…');await pull(!localStorage.getItem('fin-linked'));try{localStorage.setItem('fin-linked','1')}catch(e){}}
-  catch(e){syncUI('ההתחברות נכשלה או בוטלה: '+(e.message||''));showGate('ההתחברות נכשלה: '+(e.message||'')+'\n'+slog.slice(0,3).join('\n'))}
+  catch(e){syncUI('ההתחברות נכשלה או בוטלה: '+(e.message||''));if(quiet||localStorage.getItem('fin-gon')){bar(true);return}showGate('ההתחברות נכשלה: '+(e.message||'')+'\n'+slog.slice(0,3).join('\n'))}
 }
-$('#syncBar').onclick=signIn;$('#syncIn').onclick=signIn;$('#syncNow').onclick=()=>{lg('סנכרון ידני');pull(false)};$('#lgBtn').onclick=signIn;
+$('#syncBar').onclick=()=>signIn(true);$('#syncIn').onclick=()=>signIn(false);$('#syncNow').onclick=()=>{lg('סנכרון ידני');pull(false)};$('#lgBtn').onclick=signIn;
 $('#lgSkip').onclick=()=>{try{sessionStorage.setItem('fin-lskip','1')}catch(e){}$('#lgate').hidden=true};
 $('#syncOut').onclick=()=>{if(gTok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;acct=false;fileId=null;localStorage.removeItem('fin-gtok');localStorage.removeItem('fin-gon');localStorage.removeItem('fin-linked');setLast(0);syncUI();saveEl.textContent='נשמר בדפדפן זה'};
 // בפתיחה: אם כבר התחברת בעבר מנסים להתחבר בשקט; אם לא מצליח מוצג מסך הכניסה
