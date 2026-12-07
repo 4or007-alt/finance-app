@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-UnPklseJCfpyH/XLabPTS7QCeAprWUc5rxPROWkA9k4=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-B53Y3N0jmccvHW7M3GsHx/d7QD+s1bHzCoP49DNjR1U=' https://accounts.google.com/gsi/client; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://accounts.google.com/gsi/ https://www.googleapis.com https://api.frankfurter.app https://open.er-api.com https://api.coingecko.com https://finnhub.io https://api.anthropic.com https://corsproxy.io https://api.allorigins.win; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>ניהול פיננסי אישי</title>
 <meta name="theme-color" content="#0a2540">
@@ -525,6 +525,7 @@ async function findFile(){
   return fileId=r.files&&r.files[0]?r.files[0].id:null}
 async function readRemote(){const id=await findFile();if(!id)return null;try{return await(await gf(DAPI+'/'+id+'?alt=media')).json()}catch(e){if(/http 404/.test(e.message)){fileId=null;return null}throw e}}
 async function writeRemote(){
+  if(!S.updatedAt){S.updatedAt=Date.now();try{localStorage.setItem('fin-state',JSON.stringify(S))}catch(e){}}
   const body=JSON.stringify(bk());let id=await findFile();
   if(id){await gf('https://www.googleapis.com/upload/drive/v3/files/'+id+'?uploadType=media',{method:'PATCH',headers:{'content-type':'application/json'},body});return}
   const bd='fin'+Math.random().toString(36).slice(2),meta=JSON.stringify({name:FNAME,parents:['appDataFolder']});
@@ -540,13 +541,13 @@ async function push(){
   }catch(e){if(e.message==='auth'||/popup|access_denied|interaction/.test(e.message))authLost();else saveEl.textContent='הסנכרון נכשל – הנתונים נשמרו בדפדפן'}
   syncing=false;if(again){again=false;push()}
 }
-async function pull(){
+async function pull(first){
   if(!acct||syncing)return;syncing=true;
   try{
     const d=await readRemote();
     if(!d||!d.settings)await writeRemote();
     else{const mine=S.updatedAt||0,theirs=d.updatedAt||0;
-      if(theirs>mine||(S.sample&&!d.sample)){adopt(d);saveEl.textContent='עודכן ממכשיר אחר ✓'}else if(mine>theirs)await writeRemote()}
+      if(first||theirs>mine||(S.sample&&!d.sample)){adopt(d);saveEl.textContent='עודכן ממכשיר אחר ✓'}else if(mine>theirs)await writeRemote()}
   }catch(e){if(e.message==='auth'||/popup|access_denied|interaction/.test(e.message))authLost()}
   syncing=false;if(again){again=false;push()}
 }
@@ -554,7 +555,7 @@ $('#syncId').value=gcid();
 $('#syncIn').onclick=async()=>{
   const id=$('#syncId').value.trim();if(!/^[0-9]+-[a-z0-9]+\.apps\.googleusercontent\.com$/i.test(id)){syncUI('הדבק Client ID תקין של Google (נגמר ב-apps.googleusercontent.com).');return}
   localStorage.setItem('fin-gcid',id);gTok=null;
-  try{await token(true);acct=true;localStorage.setItem('fin-gon','1');syncUI();await pull()}catch(e){syncUI('ההתחברות נכשלה או בוטלה.')}
+  try{await token(true);acct=true;localStorage.setItem('fin-gon','1');syncUI();await pull(true)}catch(e){syncUI('ההתחברות נכשלה או בוטלה.')}
 };
 $('#syncOut').onclick=()=>{if(gTok&&window.google?.accounts?.oauth2)google.accounts.oauth2.revoke(gTok,()=>{});gTok=null;acct=null;fileId=null;localStorage.removeItem('fin-gon');syncUI();saveEl.textContent='נשמר בדפדפן זה'};
 if(localStorage.getItem('fin-gon')&&gcid()){acct=true;syncUI('מתחבר…');pull().then(()=>{if(acct)syncUI()})}else syncUI();
